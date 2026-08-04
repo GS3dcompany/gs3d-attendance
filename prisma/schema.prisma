@@ -70,6 +70,10 @@ model User {
   joiningDate      String?
   emergencyContact String?
   profilePhoto     String? // base64 data URL
+  // AI face registration
+  registrationSelfie String? // base64 data URL — reference face for verification
+  faceDescriptor   String? // JSON textual descriptor of facial features (for audit)
+  faceRegisteredAt DateTime?
   active           Boolean      @default(true)
   lastActiveAt     DateTime?
   passwordChangedAt DateTime?
@@ -113,6 +117,11 @@ model Attendance {
   overtimeHours Float?
   lateMinutes   Int?
   earlyExitMinutes Int?
+  // AI face verification result
+  faceVerifiedIn  Boolean  @default(false)
+  faceScoreIn      Float? // 0-100 confidence
+  faceVerifiedOut Boolean  @default(false)
+  faceScoreOut     Float?
   notes         String?
   source        String    @default("SELFIE") // SELFIE | IMPORT | OFFLINE
   deletedAt     DateTime? // soft delete → recycle bin
@@ -206,5 +215,7 @@ model AttendanceConfig {
   workWeek        String   @default("1,2,3,4,5") // comma day-of-week (1=Mon)
   allowWfh        Boolean  @default(true)
   geolocationRequired Boolean @default(false)
+  faceVerificationRequired Boolean @default(true)
+  faceMatchThreshold Float @default(70) // 0-100 minimum confidence to accept
   updatedAt       DateTime @updatedAt
 }

@@ -6,6 +6,7 @@ import { todayKey, calcStatus, calcWorkHours, calcLateMinutes, calcEarlyExitMinu
 import { getConfig } from '@/lib/config'
 import { audit, clientIp, parseUserAgent } from '@/lib/audit'
 import { notify } from '@/lib/notify'
+import { verifyFaces } from '@/lib/face'
 
 export const POST = apiHandler(async (req) => {
   const session = await requireUser()
@@ -24,6 +25,24 @@ export const POST = apiHandler(async (req) => {
   if (existing.checkOut) throw new HttpError(409, 'You have already checked out today')
 
   const cfg = await getConfig()
+
+  // ── AI Face Verification ───────────────────────────────────────
+  let faceVerified = false
+  let faceScore: number | null = null
+  if (cfg.faceVerificationRequired) {
+    const user = await db.user.findUnique({ where: { id: session.id } })
+    if (!user?.registrationSelfie) {
+      throw new HttpError(400, 'No registered face found. Please complete face registration first.')
+    }
+    const result = await verifyFaces(user.registrationSelfie, selfie, cfg.faceMatchThreshold)
+    faceVerified = result.match
+    faceScore = result.score
+    if (!faceVerified) {
+      await audit('FACE_VERIFY_FAIL', { actorId: session.id, actorName: session.name, ip }, `checkout score=${result.score} ${result.reason}`, 'ATTENDANCE')
+      throw new HttpError(403, `Face verification failed (score ${result.score}/100). ${result.reason}`)
+    }
+  }
+
   const calcInput: CalcInput = {
     officeStart: cfg.officeStart, officeEnd: cfg.officeEnd,
     lateThresholdMin: cfg.lateThresholdMin, halfDayHours: cfg.halfDayHours,
@@ -40,10 +59,11 @@ export const POST = apiHandler(async (req) => {
     data: {
       checkOut: now, selfieOut: selfie, workHours, overtimeHours, lateMinutes, earlyExitMinutes, status,
       outLat: lat ?? null, outLng: lng ?? null, outAccuracy: accuracy ?? null, outIp: ip, outBrowser: browser, outDevice: device,
+      faceVerifiedOut: faceVerified, faceScoreOut: faceScore,
     },
   })
 
-  await audit('CHECK_OUT', { actorId: session.id, actorName: session.name, ip }, `${key} ${new Date(now).toLocaleTimeString()} hrs=${workHours}`, 'ATTENDANCE', record.id)
-  await notify(session.id, 'Checked out successfully', `You checked out at ${new Date(now).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}. Worked ${workHours?.toFixed(1)}h${overtimeHours > 0 ? ` · ${overtimeHours}h overtime` : ''}.`, 'ATTENDANCE')
-  return NextResponse.json({ record })
+  await audit('CHECK_OUT', { actorId: session.id, actorName: session.name, ip }, `${key} ${new Date(now).toLocaleTimeString()} hrs=${workHours} face=${faceVerified ? `OK(${faceScore})` : 'skip'}`, 'ATTENDANCE', record.id)
+  await notify(session.id, 'Checked out successfully', `You checked out at ${new Date(now).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}. Worked ${workHours?.toFixed(1)}h${overtimeHours > 0 ? ` · ${overtimeHours}h overtime` : ''}.${faceVerified ? ' Face verified.' : ''}`, 'ATTENDANCE')
+  return NextResponse.json({ record, faceVerified, faceScore })
 })

@@ -23,6 +23,8 @@ export const PUT = apiHandler(async (req) => {
     ...(body.workWeek ? { workWeek: body.workWeek } : {}),
     ...(typeof body.allowWfh === 'boolean' ? { allowWfh: body.allowWfh } : {}),
     ...(typeof body.geolocationRequired === 'boolean' ? { geolocationRequired: body.geolocationRequired } : {}),
+    ...(typeof body.faceVerificationRequired === 'boolean' ? { faceVerificationRequired: body.faceVerificationRequired } : {}),
+    ...(body.faceMatchThreshold !== undefined ? { faceMatchThreshold: Math.max(0, Math.min(100, Number(body.faceMatchThreshold))) } : {}),
   }})
   invalidateConfig()
   return NextResponse.json({ config: updated })
