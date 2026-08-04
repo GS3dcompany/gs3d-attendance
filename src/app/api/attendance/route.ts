@@ -8,17 +8,13 @@ import { apiHandler } from '@/lib/api'
 export const GET = apiHandler(async (req) => {
   const session = await requireUser()
   const { searchParams } = new URL(req.url)
-  const month = searchParams.get('month') // YYYY-MM
+  const month = searchParams.get('month')
   const userId = searchParams.get('userId')
 
-  // Enforce scope: non-admins can only query their own records.
-  // Admins with no userId get ALL records; admins with userId get that user's.
   let targetUserId = userId || null
-  if (session.role !== 'ADMIN') {
-    targetUserId = session.id
-  }
+  if (session.role !== 'ADMIN') targetUserId = session.id
 
-  const where: { userId?: string; date?: { startsWith: string } } = {}
+  const where: { userId?: string; date?: { startsWith: string }; deletedAt: null } = { deletedAt: null }
   if (targetUserId) where.userId = targetUserId
   if (month) where.date = { startsWith: month }
 
@@ -27,9 +23,8 @@ export const GET = apiHandler(async (req) => {
     orderBy: { date: 'desc' },
     include:
       session.role === 'ADMIN'
-        ? { user: { select: { name: true, employeeId: true, department: true } } }
+        ? { user: { select: { name: true, employeeId: true, departmentId: true, department: { select: { name: true } } } } }
         : false,
   })
-
   return NextResponse.json({ records })
 })

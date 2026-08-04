@@ -8,18 +8,17 @@ import { buildExportWorkbook, workbookToBuffer } from '@/lib/excel'
 export const GET = apiHandler(async (req) => {
   await requireAdmin()
   const { searchParams } = new URL(req.url)
-  const month = searchParams.get('month') // optional YYYY-MM
-
-  const where = month ? { date: { startsWith: month } } : {}
+  const month = searchParams.get('month')
+  const where: { date?: { startsWith: string }; deletedAt: null } = { deletedAt: null }
+  if (month) where.date = { startsWith: month }
   const records = await db.attendance.findMany({
     where,
     orderBy: [{ date: 'desc' }, { user: { name: 'asc' } }],
-    include: { user: { select: { name: true, employeeId: true, department: true } } },
+    include: { user: { include: { department: true, designation: true } } },
   })
-
-  const wb = buildExportWorkbook(records)
+  const wb = buildExportWorkbook(records as any)
   const buf = workbookToBuffer(wb)
-  const filename = month ? `attendance-${month}.xlsx` : `attendance-all.xlsx`
+  const filename = month ? `attendance-${month}.xlsx` : 'attendance-all.xlsx'
   return new NextResponse(buf, {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

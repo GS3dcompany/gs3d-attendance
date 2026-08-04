@@ -1,4 +1,4 @@
-// GS3D Printing — Attendance System schema
+// GS3D Printing — Enterprise Attendance System schema
 
 generator client {
   provider = "prisma-client-js"
@@ -9,37 +9,202 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id         String       @id @default(cuid())
-  name       String
-  email      String       @unique
-  password   String
-  role       String       @default("EMPLOYEE") // ADMIN | EMPLOYEE
-  employeeId String?      @unique
-  department String?
-  phone      String?
-  active     Boolean      @default(true)
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
-  attendance Attendance[]
+// ─── Organization ────────────────────────────────────────────────
+model Department {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  code      String?  @unique
+  managerId String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  members   User[]
 }
 
+model Designation {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  members   User[]
+}
+
+model Shift {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  startTime   String // "09:00"
+  endTime     String // "18:00"
+  graceMinutes Int    @default(0)
+  halfDayHours Float  @default(5)
+  overtimeAfter Float @default(9) // hours after which overtime starts
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  members     User[]
+}
+
+model Holiday {
+  id        String   @id @default(cuid())
+  name      String
+  date      String   @unique // YYYY-MM-DD
+  type      String   @default("PUBLIC") // PUBLIC | COMPANY | RESTRICTED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ─── Users ───────────────────────────────────────────────────────
+model User {
+  id               String       @id @default(cuid())
+  name             String
+  email            String       @unique
+  password         String
+  role             String       @default("EMPLOYEE") // ADMIN | EMPLOYEE | MANAGER
+  employeeId       String?      @unique
+  phone            String?
+  departmentId     String?
+  department       Department?  @relation(fields: [departmentId], references: [id])
+  designationId    String?
+  designation      Designation? @relation(fields: [designationId], references: [id])
+  shiftId          String?
+  shift            Shift?       @relation(fields: [shiftId], references: [id])
+  managerId        String? // self-reference by id (no FK to avoid cycles)
+  joiningDate      String?
+  emergencyContact String?
+  profilePhoto     String? // base64 data URL
+  active           Boolean      @default(true)
+  lastActiveAt     DateTime?
+  passwordChangedAt DateTime?
+  deletedAt        DateTime? // soft delete
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  attendance       Attendance[]
+  leaveRequests    LeaveRequest[]
+  leaveBalances    LeaveBalance[]
+  refreshTokens    RefreshToken[]
+  notifications    Notification[]
+}
+
+// ─── Attendance ──────────────────────────────────────────────────
 model Attendance {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date          String // YYYY-MM-DD
+  checkIn       String? // ISO
+  checkOut      String? // ISO
+  selfieIn      String? // base64 data URL
+  selfieOut     String? // base64 data URL
+  // Geo / device capture at check-in
+  inLat         Float?
+  inLng         Float?
+  inAccuracy    Float?
+  inIp          String?
+  inDevice      String? // user-agent
+  inBrowser     String?
+  // Geo / device capture at check-out
+  outLat        Float?
+  outLng        Float?
+  outAccuracy   Float?
+  outIp         String?
+  outDevice     String?
+  outBrowser    String?
+  // Computed
+  status        String    @default("PRESENT")
+  workHours     Float?
+  overtimeHours Float?
+  lateMinutes   Int?
+  earlyExitMinutes Int?
+  notes         String?
+  source        String    @default("SELFIE") // SELFIE | IMPORT | OFFLINE
+  deletedAt     DateTime? // soft delete → recycle bin
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([userId, date])
+}
+
+// ─── Leave ───────────────────────────────────────────────────────
+model LeaveBalance {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  year        Int
+  casual      Float    @default(12)
+  sick        Float    @default(12)
+  paid        Float    @default(15)
+  earned      Float    @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@unique([userId, year])
+}
+
+model LeaveRequest {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        String   // CASUAL | SICK | PAID | EARNED
+  fromDate    String
+  toDate      String
+  reason      String
+  status      String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  approverId  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ─── Security & Audit ────────────────────────────────────────────
+model RefreshToken {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // Stored as YYYY-MM-DD (string) for simple unique constraint on SQLite
-  date      String
-  checkIn   String? // ISO datetime string
-  checkOut  String? // ISO datetime string
-  selfieIn  String? // base64 data URL
-  selfieOut String? // base64 data URL
-  status    String   @default("PRESENT") // PRESENT | LATE | HALF_DAY | ABSENT | LEAVE
-  workHours Float?
-  notes     String?
-  source    String   @default("SELFIE") // SELFIE | IMPORT
+  tokenHash String   @unique
+  expiresAt DateTime
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  revokedAt DateTime?
+}
 
-  @@unique([userId, date])
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actorName String?
+  action    String // e.g. MEMBER_CREATE, ATTENDANCE_DELETE, LOGIN
+  targetType String?
+  targetId  String?
+  detail    String?
+  ip        String?
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String?
+  type      String   @default("INFO") // INFO | SUCCESS | WARNING | ATTENDANCE | LEAVE
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// ─── System config (singleton row id="default") ──────────────────
+model AttendanceConfig {
+  id              String   @id @default("default")
+  officeStart     String   @default("09:00")
+  officeEnd       String   @default("18:00")
+  lateThresholdMin Int     @default(30)
+  halfDayHours    Float    @default(5)
+  fullDayHours    Float    @default(8)
+  overtimeAfterHours Float @default(9)
+  workWeek        String   @default("1,2,3,4,5") // comma day-of-week (1=Mon)
+  allowWfh        Boolean  @default(true)
+  geolocationRequired Boolean @default(false)
+  updatedAt       DateTime @updatedAt
 }

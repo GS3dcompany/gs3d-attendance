@@ -75,3 +75,29 @@ Work Log:
 
 Stage Summary:
 - App is fully functional and browser-verified. All golden-path interactions work end-to-end (login, selfie check-in/out, calendar, members CRUD, excel import/export, role restrictions). Ready for user.
+
+---
+Task ID: E4-PWA
+Agent: PWA subagent
+Task: Make the app installable + support offline attendance event queuing (PWA + service worker + IndexedDB queue)
+
+Work Log:
+- Read worklog to understand prior work (Next.js 16 App Router, single user route `/`, cyan/slate theme, selfie attendance with /api/attendance/check-in and /api/attendance/check-out endpoints).
+- Created `public/manifest.webmanifest` (name "GS3D Printing — Attendance System", short_name "GS3D Attendance", start_url "/", display "standalone", background #0f172a, theme #0891b2, orientation "portrait-primary", icons for /icon-192.png and /icon-512.png with purpose "any maskable").
+- Generated a 1024x1024 GS3D wordmark icon via the image-generation skill (z-ai CLI), then used `sharp` to resize + convert to true PNGs at 192x192 and 512x512 in `public/icon-192.png` and `public/icon-512.png` (verified with `file`: both valid PNG, correct dimensions).
+- Wrote vanilla (no-workbox) `public/sw.js`: install precaches `["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"]` + skipWaiting; activate claims clients + deletes old caches; fetch uses network-first for navigations (fallback cached "/"), cache-first for `/icon-*` and `/_next/static/`, passes through `/api/` and non-GET requests; listens for `message` {type:"SKIP_WAITING"}.
+- Wrote `src/lib/offline-queue.ts` (client-safe, all window/indexedDB guarded): opens db "gs3d_attendance" with store "offline_events" (keyPath "id", autoIncrement); exports `enqueueOfflineEvent`, `getOfflineEvents`, `removeOfflineEvent`, `clearOfflineEvents`, `syncOfflineEvents` (POSTs {selfie} to /api/attendance/check-in|check-out with same-origin credentials, removes on success, keeps on failure, returns {synced,failed}), plus helpers `isOnline()` and `countOfflineEvents()`.
+- Wrote `src/components/pwa/pwa-provider.tsx` ("use client", default export `PwaProvider`, renders null): on mount registers `/sw.js` with scope "/" (both dev + prod), wires updatefound/controllerchange auto-reload, sets up online/offline listeners that call `syncOfflineEvents()` on reconnect, and runs an initial sync when already online.
+- Ran `bun run lint`: 0 errors / 0 warnings (initial run had 9 unused-eslint-disable warnings in pwa-provider.tsx because the project's eslint config already sets `no-console: off`; removed the directives).
+- Ran `bunx tsc --noEmit`: zero errors in the new files (fixed one TS2345 in offline-queue.ts where `store.add()` returns `IDBRequest<IDBValidKey>` not `IDBRequest<number>` — now infers the key and narrows to number). Pre-existing TS errors in other files (api/attendance/route.ts, check-in-out.tsx, examples/, skills/) were left untouched per the "your files only" constraint.
+
+Stage Summary:
+- Files created:
+  - `public/manifest.webmanifest`
+  - `public/icon-192.png` (192x192 PNG, 48 KB)
+  - `public/icon-512.png` (512x512 PNG, 413 KB)
+  - `public/sw.js` (vanilla service worker)
+  - `src/lib/offline-queue.ts` (IndexedDB queue + sync)
+  - `src/components/pwa/pwa-provider.tsx` (invisible provider)
+- Lint: clean (0/0). TypeScript: clean for the new files.
+- Integration note for main dev: to finish wiring, import and render `<PwaProvider />` once inside `src/app/layout.tsx` (it returns null so it won't affect layout), and add a `<link rel="manifest" href="/manifest.webmanifest" />` + `<meta name="theme-color" content="#0891b2" />` to the layout metadata. The check-in/out UI should call `enqueueOfflineEvent(...)` when the network request fails (or when `!isOnline()`) so events survive a refresh and get flushed by the provider's online listener.

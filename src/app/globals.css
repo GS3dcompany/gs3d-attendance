@@ -44,20 +44,20 @@
 }
 
 :root {
-  --radius: 0.75rem;
-  --background: oklch(0.99 0.004 220);
-  --foreground: oklch(0.21 0.02 240);
+  --radius: 0.85rem;
+  --background: oklch(0.985 0.004 230);
+  --foreground: oklch(0.21 0.02 245);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.02 240);
+  --card-foreground: oklch(0.21 0.02 245);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.02 240);
+  --popover-foreground: oklch(0.21 0.02 245);
   /* GS3D brand cyan */
   --primary: oklch(0.62 0.135 215);
   --primary-foreground: oklch(0.99 0.01 220);
   --secondary: oklch(0.96 0.012 220);
-  --secondary-foreground: oklch(0.25 0.02 240);
+  --secondary-foreground: oklch(0.25 0.02 245);
   --muted: oklch(0.965 0.008 220);
-  --muted-foreground: oklch(0.52 0.02 240);
+  --muted-foreground: oklch(0.52 0.02 245);
   --accent: oklch(0.95 0.03 215);
   --accent-foreground: oklch(0.35 0.08 215);
   --destructive: oklch(0.577 0.245 27.325);
@@ -70,7 +70,7 @@
   --chart-4: oklch(0.65 0.2 20);
   --chart-5: oklch(0.6 0.18 300);
   --sidebar: oklch(0.985 0.005 220);
-  --sidebar-foreground: oklch(0.21 0.02 240);
+  --sidebar-foreground: oklch(0.21 0.02 245);
   --sidebar-primary: oklch(0.62 0.135 215);
   --sidebar-primary-foreground: oklch(0.99 0.01 220);
   --sidebar-accent: oklch(0.95 0.03 215);
@@ -80,36 +80,36 @@
 }
 
 .dark {
-  --background: oklch(0.16 0.015 240);
+  --background: oklch(0.15 0.015 245);
   --foreground: oklch(0.96 0.005 220);
-  --card: oklch(0.21 0.018 240);
+  --card: oklch(0.2 0.018 245);
   --card-foreground: oklch(0.96 0.005 220);
-  --popover: oklch(0.21 0.018 240);
+  --popover: oklch(0.2 0.018 245);
   --popover-foreground: oklch(0.96 0.005 220);
   --primary: oklch(0.7 0.14 215);
-  --primary-foreground: oklch(0.18 0.02 240);
-  --secondary: oklch(0.27 0.02 240);
+  --primary-foreground: oklch(0.16 0.02 245);
+  --secondary: oklch(0.26 0.02 245);
   --secondary-foreground: oklch(0.96 0.005 220);
-  --muted: oklch(0.27 0.02 240);
-  --muted-foreground: oklch(0.7 0.015 240);
+  --muted: oklch(0.25 0.018 245);
+  --muted-foreground: oklch(0.7 0.015 245);
   --accent: oklch(0.3 0.04 215);
   --accent-foreground: oklch(0.85 0.08 215);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 12%);
   --ring: oklch(0.7 0.14 215);
   --chart-1: oklch(0.7 0.14 215);
   --chart-2: oklch(0.7 0.15 162);
   --chart-3: oklch(0.75 0.16 70);
   --chart-4: oklch(0.65 0.2 20);
   --chart-5: oklch(0.6 0.18 300);
-  --sidebar: oklch(0.21 0.018 240);
+  --sidebar: oklch(0.18 0.018 245);
   --sidebar-foreground: oklch(0.96 0.005 220);
   --sidebar-primary: oklch(0.7 0.14 215);
-  --sidebar-primary-foreground: oklch(0.18 0.02 240);
+  --sidebar-primary-foreground: oklch(0.16 0.02 245);
   --sidebar-accent: oklch(0.3 0.04 215);
   --sidebar-accent-foreground: oklch(0.85 0.08 215);
-  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.7 0.14 215);
 }
 
@@ -122,32 +122,52 @@
   }
 }
 
-/* Custom scrollbar for long lists */
-.scroll-thin::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Scrollbar */
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-thin::-webkit-scrollbar-track { background: transparent; }
+.scroll-thin::-webkit-scrollbar-thumb { background: oklch(0.8 0.02 220); border-radius: 9999px; }
+.scroll-thin::-webkit-scrollbar-thumb:hover { background: oklch(0.7 0.04 220); }
+.dark .scroll-thin::-webkit-scrollbar-thumb { background: oklch(0.4 0.02 245); }
+
+/* Glassmorphism utility */
+.glass {
+  background: color-mix(in oklch, var(--card) 75%, transparent);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
 }
-.scroll-thin::-webkit-scrollbar-track {
-  background: transparent;
-}
-.scroll-thin::-webkit-scrollbar-thumb {
-  background: oklch(0.8 0.02 220);
-  border-radius: 9999px;
-}
-.scroll-thin::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.7 0.04 220);
+.glass-strong {
+  background: color-mix(in oklch, var(--card) 88%, transparent);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
 }
 
-/* Brand gradient for login backdrop */
+/* Brand gradient backdrops */
 .brand-gradient {
   background:
-    radial-gradient(1200px 600px at 100% -10%, oklch(0.85 0.1 215 / 0.45), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, oklch(0.8 0.08 200 / 0.35), transparent 55%),
-    linear-gradient(180deg, oklch(0.99 0.004 220), oklch(0.965 0.008 220));
+    radial-gradient(1100px 600px at 100% -10%, oklch(0.85 0.1 215 / 0.5), transparent 60%),
+    radial-gradient(800px 500px at -10% 110%, oklch(0.8 0.08 200 / 0.4), transparent 55%),
+    linear-gradient(180deg, oklch(0.985 0.004 230), oklch(0.965 0.008 220));
 }
 .dark .brand-gradient {
   background:
-    radial-gradient(1200px 600px at 100% -10%, oklch(0.35 0.08 215 / 0.5), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, oklch(0.3 0.06 200 / 0.4), transparent 55%),
-    linear-gradient(180deg, oklch(0.16 0.015 240), oklch(0.13 0.015 240));
+    radial-gradient(1100px 600px at 100% -10%, oklch(0.35 0.08 215 / 0.55), transparent 60%),
+    radial-gradient(800px 500px at -10% 110%, oklch(0.3 0.06 200 / 0.45), transparent 55%),
+    linear-gradient(180deg, oklch(0.15 0.015 245), oklch(0.12 0.015 245));
 }
+
+.mesh-bg {
+  background-image:
+    radial-gradient(at 20% 20%, oklch(0.85 0.1 215 / 0.18) 0px, transparent 50%),
+    radial-gradient(at 80% 10%, oklch(0.85 0.08 200 / 0.14) 0px, transparent 50%),
+    radial-gradient(at 60% 90%, oklch(0.85 0.06 260 / 0.12) 0px, transparent 50%);
+}
+.dark .mesh-bg {
+  background-image:
+    radial-gradient(at 20% 20%, oklch(0.4 0.08 215 / 0.22) 0px, transparent 50%),
+    radial-gradient(at 80% 10%, oklch(0.4 0.06 200 / 0.18) 0px, transparent 50%),
+    radial-gradient(at 60% 90%, oklch(0.4 0.06 260 / 0.16) 0px, transparent 50%);
+}
+
+/* Glow ring for primary CTAs */
+.glow-primary { box-shadow: 0 8px 24px -8px oklch(0.62 0.135 215 / 0.5); }

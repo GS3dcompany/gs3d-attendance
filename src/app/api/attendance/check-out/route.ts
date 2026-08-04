@@ -2,33 +2,48 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireUser, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
-import { todayKey, calcStatus, calcWorkHours } from '@/lib/attendance'
+import { todayKey, calcStatus, calcWorkHours, calcLateMinutes, calcEarlyExitMinutes, calcOvertimeHours, type CalcInput } from '@/lib/attendance'
+import { getConfig } from '@/lib/config'
+import { audit, clientIp, parseUserAgent } from '@/lib/audit'
+import { notify } from '@/lib/notify'
 
 export const POST = apiHandler(async (req) => {
   const session = await requireUser()
-  const { selfie } = await req.json().catch(() => ({}))
+  const body = await req.json().catch(() => ({}))
+  const { selfie, lat, lng, accuracy } = body
   if (!selfie || typeof selfie !== 'string') throw new HttpError(400, 'Selfie is required to check out')
   if (!selfie.startsWith('data:image/')) throw new HttpError(400, 'Invalid selfie data')
 
   const key = todayKey()
   const now = new Date().toISOString()
+  const ip = clientIp(req)
+  const { browser, device } = parseUserAgent(req.headers.get('user-agent'))
 
-  const existing = await db.attendance.findUnique({
-    where: { userId_date: { userId: session.id, date: key } },
-  })
-  if (!existing || !existing.checkIn) {
-    throw new HttpError(400, 'You must check in first before checking out')
-  }
-  if (existing.checkOut) {
-    throw new HttpError(409, 'You have already checked out today')
-  }
+  const existing = await db.attendance.findUnique({ where: { userId_date: { userId: session.id, date: key } } })
+  if (!existing || !existing.checkIn) throw new HttpError(400, 'You must check in first before checking out')
+  if (existing.checkOut) throw new HttpError(409, 'You have already checked out today')
 
+  const cfg = await getConfig()
+  const calcInput: CalcInput = {
+    officeStart: cfg.officeStart, officeEnd: cfg.officeEnd,
+    lateThresholdMin: cfg.lateThresholdMin, halfDayHours: cfg.halfDayHours,
+    fullDayHours: cfg.fullDayHours, overtimeAfterHours: cfg.overtimeAfterHours,
+  }
   const workHours = calcWorkHours(existing.checkIn, now)
-  const status = calcStatus(existing.checkIn, now)
+  const overtimeHours = calcOvertimeHours(existing.checkIn, now, workHours, calcInput)
+  const lateMinutes = calcLateMinutes(existing.checkIn, calcInput)
+  const earlyExitMinutes = calcEarlyExitMinutes(now, calcInput)
+  const status = existing.status === 'WFH' ? 'WFH' : calcStatus(existing.checkIn, now, calcInput)
 
   const record = await db.attendance.update({
     where: { id: existing.id },
-    data: { checkOut: now, selfieOut: selfie, workHours, status },
+    data: {
+      checkOut: now, selfieOut: selfie, workHours, overtimeHours, lateMinutes, earlyExitMinutes, status,
+      outLat: lat ?? null, outLng: lng ?? null, outAccuracy: accuracy ?? null, outIp: ip, outBrowser: browser, outDevice: device,
+    },
   })
+
+  await audit('CHECK_OUT', { actorId: session.id, actorName: session.name, ip }, `${key} ${new Date(now).toLocaleTimeString()} hrs=${workHours}`, 'ATTENDANCE', record.id)
+  await notify(session.id, 'Checked out successfully', `You checked out at ${new Date(now).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}. Worked ${workHours?.toFixed(1)}h${overtimeHours > 0 ? ` · ${overtimeHours}h overtime` : ''}.`, 'ATTENDANCE')
   return NextResponse.json({ record })
 })

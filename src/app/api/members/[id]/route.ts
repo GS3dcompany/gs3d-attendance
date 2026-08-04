@@ -2,40 +2,44 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAdmin, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
+import { audit, clientIp } from '@/lib/audit'
 
-export const DELETE = apiHandler(async (_req, { params }) => {
+// Soft delete (move to recycle bin). Purge is via /api/recycle-bin.
+export const DELETE = apiHandler(async (req, { params }) => {
   const session = await requireAdmin()
   const { id } = await params
   if (id === session.id) throw new HttpError(400, 'You cannot delete your own account')
-
   const user = await db.user.findUnique({ where: { id } })
   if (!user) throw new HttpError(404, 'Member not found')
+  if (user.deletedAt) throw new HttpError(400, 'Member already in recycle bin')
   if (user.role === 'ADMIN') {
-    const adminCount = await db.user.count({ where: { role: 'ADMIN', active: true } })
+    const adminCount = await db.user.count({ where: { role: 'ADMIN', active: true, deletedAt: null } })
     if (adminCount <= 1) throw new HttpError(400, 'Cannot delete the last admin account')
   }
-
-  await db.user.delete({ where: { id } })
+  await db.user.update({ where: { id }, data: { deletedAt: new Date(), active: false } })
+  await audit('MEMBER_DELETE', { actorId: session.id, actorName: session.name, ip: clientIp(req) }, `${user.name} (${user.email})`, 'USER', id)
   return NextResponse.json({ ok: true })
 })
 
 export const PATCH = apiHandler(async (req, { params }) => {
-  await requireAdmin()
+  const session = await requireAdmin()
   const { id } = await params
   const body = await req.json().catch(() => ({}))
-  const { active, department, phone, name } = body
-
   const user = await db.user.findUnique({ where: { id } })
   if (!user) throw new HttpError(404, 'Member not found')
-
-  await db.user.update({
-    where: { id },
-    data: {
-      ...(typeof name === 'string' ? { name } : {}),
-      ...(typeof department === 'string' ? { department } : {}),
-      ...(typeof phone === 'string' ? { phone } : {}),
-      ...(typeof active === 'boolean' ? { active } : {}),
-    },
-  })
+  await db.user.update({ where: { id }, data: {
+    ...(typeof body.name === 'string' ? { name: body.name } : {}),
+    ...(typeof body.departmentId === 'string' ? { departmentId: body.departmentId || null } : {}),
+    ...(typeof body.designationId === 'string' ? { designationId: body.designationId || null } : {}),
+    ...(typeof body.shiftId === 'string' ? { shiftId: body.shiftId || null } : {}),
+    ...(typeof body.phone === 'string' ? { phone: body.phone } : {}),
+    ...(typeof body.joiningDate === 'string' ? { joiningDate: body.joiningDate } : {}),
+    ...(typeof body.emergencyContact === 'string' ? { emergencyContact: body.emergencyContact } : {}),
+    ...(typeof body.active === 'boolean' ? { active: body.active } : {}),
+    ...(typeof body.role === 'string' ? { role: body.role } : {}),
+    ...(typeof body.managerId === 'string' ? { managerId: body.managerId || null } : {}),
+    ...(typeof body.employeeId === 'string' ? { employeeId: body.employeeId || null } : {}),
+  }})
+  await audit('MEMBER_UPDATE', { actorId: session.id, actorName: session.name, ip: clientIp(req) }, `${user.name}`, 'USER', id)
   return NextResponse.json({ ok: true })
 })

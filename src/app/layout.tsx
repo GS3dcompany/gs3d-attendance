@@ -1,47 +1,40 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
+import { ThemeProvider } from "@/components/attendance/theme-provider";
+import PwaProvider from "@/components/pwa/pwa-provider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "GS3D Printing — Attendance System",
   description:
-    "Secure selfie-based attendance management for GS3D Printing. Check in/out with selfie, calendar tracking, Excel import/export, and role-based access.",
-  keywords: [
-    "GS3D Printing",
-    "attendance system",
-    "selfie attendance",
-    "employee attendance",
-    "HR",
-  ],
+    "Enterprise selfie-based attendance management for GS3D Printing with liveness detection, geo-tracking, reports, and role-based access.",
+  keywords: ["GS3D Printing", "attendance system", "selfie attendance", "liveness", "enterprise HR"],
   authors: [{ name: "GS3D Printing" }],
-  icons: {
-    icon: "/logo.jpeg",
-  },
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/logo.jpeg", apple: "/icon-192.png" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "GS3D Attendance" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  themeColor: "#0891b2",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
-      >
-        {children}
-        <SonnerToaster position="top-center" richColors closeButton />
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}>
+        <ThemeProvider>
+          {children}
+          <SonnerToaster position="top-center" richColors closeButton />
+        </ThemeProvider>
+        <PwaProvider />
       </body>
     </html>
   );
