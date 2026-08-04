@@ -1,0 +1,77 @@
+# GS3D Printing Attendance System — Worklog
+
+---
+Task ID: 1
+Agent: main (Z.ai Code)
+Task: Foundation — Prisma schema, auth lib, attendance helpers, seed admin + demo employees
+
+Work Log:
+- Analyzed uploaded logo (IMG_0003.jpeg) via VLM: it is the "GS3D PRINTING" company logo (charcoal "GS" + cyan "3D" + charcoal "PRINTING"). App is an attendance system for GS3D Printing.
+- Copied logo to /public/logo.jpeg for use in UI.
+- Installed `xlsx` (SheetJS) for Excel import/export.
+- Wrote `prisma/schema.prisma` with `User` (role ADMIN|EMPLOYEE, employeeId, department, active) and `Attendance` (date as YYYY-MM-DD string, checkIn/checkOut ISO, selfieIn/selfieOut base64, status, workHours, source SELFIE|IMPORT, unique [userId,date]).
+- Wrote `src/lib/auth.ts`: scrypt password hashing, HMAC-signed session token in httpOnly cookie (`gs3d_session`), getSession/requireUser/requireAdmin, HttpError.
+- Wrote `src/lib/attendance.ts`: date keys, status calc (PRESENT/LATE after 9:30, HALF_DAY <5h, ABSENT), calendar matrix, formatting, STATUS_META colors.
+- Wrote `prisma/seed.ts` and ran `bun run db:push` + seed.
+- Seeded: admin@gs3dprinting.com / admin123 (ADMIN) + 4 demo employees / employee123.
+
+Stage Summary:
+- DB ready. Credentials: ADMIN = admin@gs3dprinting.com / admin123; EMPLOYEE = <name>@gs3dprinting.com / employee123.
+- Theme decision: cyan primary (matches GS3D "3D" brand color) on slate neutrals. Status colors: emerald/amber/violet/rose/sky.
+- Auth model: signed JWT-like cookie, no NextAuth. Roles enforced server-side via requireAdmin.
+- API contract (for next stages):
+  - POST /api/auth/login {email,password} -> {user}
+  - POST /api/auth/logout -> {ok}
+  - GET /api/auth/me -> {user}|null
+  - GET /api/members (admin) -> [users]
+  - POST /api/members {name,email,password,employeeId,department,phone} (admin)
+  - DELETE /api/members/:id (admin)
+  - POST /api/attendance/check-in {selfie} -> record
+  - POST /api/attendance/check-out {selfie} -> record
+  - GET /api/attendance?userId=&month=YYYY-MM -> [records]
+  - DELETE /api/attendance/:id (admin)
+  - POST /api/attendance/import (file, admin) -> {imported}
+  - GET /api/attendance/export?month= (admin) -> xlsx
+  - GET /api/attendance/template (admin) -> xlsx
+- Selfie stored as base64 data URL in DB (compressed client-side to ~480px JPEG q0.7).
+
+---
+Task ID: 2-6
+Agent: main (Z.ai Code)
+Task: Backend API routes + full frontend (login, shell, selfie capture, check-in/out, calendar, history, members, import/export, overview) + page orchestrator + theme + lint
+
+Work Log:
+- Built all API routes with apiHandler error wrapper: auth (login/logout/me), members (GET/POST admin, DELETE/PATCH [id] admin), attendance (today, check-in, check-out, GET list scoped by role, DELETE [id] admin), attendance import/export/template (admin).
+- Enforced role scoping server-side: employees can only read their own records; delete/export/import/member-management are admin-only (return 403).
+- Built frontend components: auth-context (cookie session), login-view (GS3D brand), app-shell (sticky header w/ logo lockup, sidebar nav desktop, horizontal tabs mobile, sticky footer), selfie-capture (getUserMedia + canvas compression to 480px JPEG q0.7, graceful no-camera handling), check-in-out (status card, selfie thumbnails, 7-day strip), calendar-view (month grid w/ status colors, day detail dialog, month summary, admin member selector), attendance-history (filters, pagination, admin delete w/ confirm), members-management (add/toggle/delete w/ safeguards), import-export (drag-drop, template, export, format guide), overview (today stats, check-in list, month breakdown bar chart).
+- page.tsx orchestrates auth gate + role-based nav (employee: 3 tabs, admin: 6 tabs).
+- Themed globals.css with GS3D cyan primary on slate neutrals; brand gradient login backdrop; custom scrollbar.
+- Fixed calendar label bug (selectedUserId init), logo aspect-ratio warning (natural 767x537), setState-in-effect lint error.
+- Lint clean (0 errors, 0 warnings). Reduced Prisma log noise to error/warn only.
+
+Stage Summary:
+- All 9 user requirements implemented and wired.
+- Credentials: ADMIN admin@gs3dprinting.com / admin123; EMPLOYEE rahul@gs3dprinting.com / employee123 (+ priya/amit/sneha).
+
+---
+Task ID: 7
+Agent: main (Z.ai Code)
+Task: Self-verification with Agent Browser
+
+Work Log:
+- Opened / in headless browser; login renders with GS3D logo + sign-in form. No page/console errors.
+- Logged in as admin: dashboard Overview renders with stat cards, today's check-ins, month breakdown.
+- Members tab: seeded members listed; admin's own row disables delete/deactivate. Added "Vikram Singh" successfully (count went 5->6).
+- Check In/Out: dialog opens with selfie capture; in headless (no camera) shows graceful error+retry. Tested check-in API via eval with generated JPEG -> 200, status LATE (15:xx > 9:30), selfie stored. Tested check-out -> 200, workHours computed, status HALF_DAY (<5h). UI updated to "Done for today" with selfie thumbnails.
+- Calendar: renders month grid, "Your attendance for August 2026" (fixed label bug), month summary, day-detail dialog.
+- Import/Export: export endpoint returns valid xlsx (16.5KB, correct filename). template endpoint returns xlsx (17.4KB). CSV import of 3 records -> imported:3, skipped:0, no errors.
+- All Attendance: shows all records with admin delete buttons.
+- Role restrictions (logged in as employee Rahul): DELETE attendance=403, export=403, list members=403, add member=403, import=403, list-with-other-userId returns only own records (scope enforced). Employee nav = 3 tabs only, no delete buttons in history.
+- Employee check-in via eval -> 200 LATE, appears in employee calendar.
+- Responsive: mobile viewport 375x812 renders horizontal tab nav + cards cleanly (VLM confirmed no overflow/cramping).
+- Sticky footer: on short desktop page footerBottom==viewportH (sticks to bottom); on long pages pushed down naturally. Confirmed via getBoundingClientRect.
+- VLM visual review of login + overview + mobile: "clean and professional", logo visible, no overlapping/broken layout.
+- Dev log: all routes 200, no runtime errors. Lint: 0 errors.
+
+Stage Summary:
+- App is fully functional and browser-verified. All golden-path interactions work end-to-end (login, selfie check-in/out, calendar, members CRUD, excel import/export, role restrictions). Ready for user.

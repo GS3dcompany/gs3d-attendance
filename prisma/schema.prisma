@@ -1,0 +1,45 @@
+// GS3D Printing — Attendance System schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String       @id @default(cuid())
+  name       String
+  email      String       @unique
+  password   String
+  role       String       @default("EMPLOYEE") // ADMIN | EMPLOYEE
+  employeeId String?      @unique
+  department String?
+  phone      String?
+  active     Boolean      @default(true)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  attendance Attendance[]
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Stored as YYYY-MM-DD (string) for simple unique constraint on SQLite
+  date      String
+  checkIn   String? // ISO datetime string
+  checkOut  String? // ISO datetime string
+  selfieIn  String? // base64 data URL
+  selfieOut String? // base64 data URL
+  status    String   @default("PRESENT") // PRESENT | LATE | HALF_DAY | ABSENT | LEAVE
+  workHours Float?
+  notes     String?
+  source    String   @default("SELFIE") // SELFIE | IMPORT
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+}
