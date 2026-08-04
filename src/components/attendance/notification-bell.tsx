@@ -36,14 +36,21 @@ export function NotificationBell() {
       const { notifications, unread } = await apiFetch<{ notifications: Notification[]; unread: number }>('/api/notifications')
       setItems(notifications)
       setUnread(unread)
-    } catch {}
+    } catch {
+      // 401 will trigger auth:expired via apiFetch; silently stop here
+    }
   }, [user])
 
   useEffect(() => {
+    if (!user) {
+      setItems([])
+      setUnread(0)
+      return
+    }
     load()
     const t = setInterval(load, 30000)
     return () => clearInterval(t)
-  }, [load])
+  }, [load, user])
 
   const markAllRead = async () => {
     await apiFetch('/api/notifications', { method: 'POST', body: JSON.stringify({ action: 'markAllRead' }) })

@@ -97,8 +97,9 @@ export function CheckInOut() {
       }
       await load()
     } catch (e: any) {
-      toast.error('Verification failed', { description: e?.message })
-      setMode(null)
+      toast.error('Could not complete', { description: e?.message })
+      // Re-throw so the LivenessSelfie dialog stays open for retry
+      throw e
     } finally { setBusy(false); setVerifying(false) }
   }
 

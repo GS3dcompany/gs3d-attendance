@@ -6,7 +6,7 @@ import { todayKey, calcStatus, calcLateMinutes, type CalcInput } from '@/lib/att
 import { getConfig } from '@/lib/config'
 import { audit, clientIp, parseUserAgent } from '@/lib/audit'
 import { notify } from '@/lib/notify'
-import { verifyFaces } from '@/lib/face'
+import { verifyFaces, detectFace } from '@/lib/face'
 
 export const POST = apiHandler(async (req) => {
   const session = await requireUser()
@@ -39,7 +39,11 @@ export const POST = apiHandler(async (req) => {
     if (!user?.registrationSelfie) {
       // Pragmatic onboarding: the first live check-in selfie becomes the
       // registered reference face for the employee (liveness already done
-      // client-side). Subsequent check-ins are verified against it.
+      // client-side). But first verify it actually contains a face.
+      const hasFace = await detectFace(selfie)
+      if (!hasFace) {
+        throw new HttpError(400, 'No face detected in the selfie. Please ensure your face is clearly visible and well-lit, then try again.')
+      }
       await db.user.update({
         where: { id: session.id },
         data: { registrationSelfie: selfie, faceRegisteredAt: new Date() },

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAdmin, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
-import { generateFaceDescriptor } from '@/lib/face'
+import { generateFaceDescriptor, detectFace } from '@/lib/face'
 import { audit, clientIp } from '@/lib/audit'
 import { notify } from '@/lib/notify'
 
@@ -13,6 +13,11 @@ export const POST = apiHandler(async (req, { params }) => {
   const { selfie } = await req.json().catch(() => ({}))
   if (!selfie || typeof selfie !== 'string' || !selfie.startsWith('data:image/')) {
     throw new HttpError(400, 'A valid selfie is required')
+  }
+  // Verify the image contains a face before saving as reference
+  const hasFace = await detectFace(selfie)
+  if (!hasFace) {
+    throw new HttpError(400, 'No face detected in the selfie. Please ensure the member\'s face is clearly visible.')
   }
   const target = await db.user.findUnique({ where: { id } })
   if (!target) throw new HttpError(404, 'Member not found')

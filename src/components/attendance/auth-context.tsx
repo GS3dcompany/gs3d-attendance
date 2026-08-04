@@ -46,6 +46,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { refresh() }, [refresh])
 
+  // Listen for global auth:expired events (dispatched by apiFetch on 401)
+  useEffect(() => {
+    const onExpired = () => {
+      setUser(null)
+      setLoading(false)
+    }
+    window.addEventListener('auth:expired', onExpired)
+    return () => window.removeEventListener('auth:expired', onExpired)
+  }, [])
+
   const login = useCallback(async (email: string, password: string, remember = false) => {
     const { user } = await apiFetch<{ user: CurrentUser }>('/api/auth/login', {
       method: 'POST', body: JSON.stringify({ email, password, remember }),

@@ -5,8 +5,8 @@ import { db } from './db'
 export const SESSION_COOKIE = 'gs3d_session'
 export const REFRESH_COOKIE = 'gs3d_refresh'
 const SESSION_SECRET = process.env.SESSION_SECRET || 'gs3d-printing-attendance-secret-key-2024'
-const SESSION_TTL = 60 * 30 // 30 min access window
-const REFRESH_TTL = 60 * 60 * 24 * 7 // 7 days
+const SESSION_TTL = 60 * 120 // 2 hour access window
+const REFRESH_TTL = 60 * 60 * 24 * 30 // 30 days
 
 export type Role = 'ADMIN' | 'EMPLOYEE' | 'MANAGER'
 

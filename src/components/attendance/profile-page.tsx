@@ -56,7 +56,10 @@ export function ProfilePage() {
       toast.success('Face registered', { description: 'Your face reference has been saved.' })
       setFaceOpen(false)
       await load()
-    } catch (e: any) { toast.error(e?.message) } finally { setSavingFace(false) }
+    } catch (e: any) {
+      toast.error('Could not register face', { description: e?.message })
+      throw e
+    } finally { setSavingFace(false) }
   }
 
   const saveProfile = async (e: React.FormEvent) => {

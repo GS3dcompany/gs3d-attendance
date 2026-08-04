@@ -92,10 +92,11 @@ function parseVerification(raw: string, threshold: number): FaceVerificationResu
 /**
  * Generate a textual facial descriptor for a registration selfie.
  * This is stored for audit purposes and complements the reference selfie.
+ * Returns null if no face is detected.
  */
 export async function generateFaceDescriptor(selfie: string): Promise<string | null> {
   const zai = await getZai()
-  const prompt = `Describe this person's face for biometric identification in a concise structured format. Focus on immutable features only. Respond with ONLY JSON, no markdown:
+  const prompt = `Describe this person's face for biometric identification in a concise structured format. Focus on immutable features only. If no face is visible, return {"no_face": true}. Respond with ONLY JSON, no markdown:
 {"face_shape":"oval|round|square|heart|long","eye_shape":"almond|round|hooded|monolid|downturned|upturned","eye_color":"brown|black|hazel|green|blue|grey","nose":"straight|wide|narrow|button|aquiline","lip_shape":"full|thin|medium|wide","eyebrow":"thick|thin|arched|straight","skin_tone":"fair|light|medium|tan|deep","gender_estimate":"male|female|ambiguous","distinctive":"<brief notable feature or 'none'>"}`
   try {
     const response = await zai.chat.completions.createVision({
@@ -112,9 +113,43 @@ export async function generateFaceDescriptor(selfie: string): Promise<string | n
     })
     const raw = response.choices[0]?.message?.content || ''
     const m = raw.match(/\{[\s\S]*?\}/)
-    return m ? m[0] : null
+    if (!m) return null
+    // Check if the VLM said no face
+    try {
+      const obj = JSON.parse(m[0])
+      if (obj.no_face) return null
+    } catch {}
+    return m[0]
   } catch (e) {
     console.error('Face descriptor error:', e)
     return null
+  }
+}
+
+/**
+ * Quick check whether an image contains a detectable face.
+ * Used to validate registration selfies before saving.
+ */
+export async function detectFace(selfie: string): Promise<boolean> {
+  const zai = await getZai()
+  try {
+    const response = await zai.chat.completions.createVision({
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'Does this image contain a clearly visible human face? Reply with ONLY "yes" or "no".' },
+            { type: 'image_url', image_url: { url: selfie } },
+          ],
+        },
+      ],
+      thinking: { type: 'disabled' },
+    })
+    const raw = (response.choices[0]?.message?.content || '').toLowerCase().trim()
+    return raw.startsWith('yes')
+  } catch (e) {
+    console.error('Face detection error:', e)
+    // Fail open — allow the image through rather than blocking all attendance
+    return true
   }
 }
