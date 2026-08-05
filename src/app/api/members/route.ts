@@ -13,6 +13,7 @@ export const GET = apiHandler(async (req) => {
       id: true, name: true, email: true, role: true, employeeId: true, phone: true,
       departmentId: true, designationId: true, shiftId: true, managerId: true,
       joiningDate: true, emergencyContact: true, profilePhoto: true,
+      salaryType: true, baseSalary: true,
       active: true, lastActiveAt: true, createdAt: true, faceRegisteredAt: true,
       department: { select: { name: true } },
       designation: { select: { name: true } },
@@ -33,7 +34,7 @@ export const GET = apiHandler(async (req) => {
 export const POST = apiHandler(async (req) => {
   const session = await requireAdmin(req)
   const body = await req.json().catch(() => ({}))
-  const { name, email, password, employeeId, departmentId, designationId, shiftId, phone, role, joiningDate, emergencyContact, managerId } = body
+  const { name, email, password, employeeId, departmentId, designationId, shiftId, phone, role, joiningDate, emergencyContact, managerId, salaryType, baseSalary } = body
   if (!name || !email || !password) throw new HttpError(400, 'Name, email and password are required')
   if (password.length < 6) throw new HttpError(400, 'Password must be at least 6 characters')
 
@@ -51,6 +52,8 @@ export const POST = apiHandler(async (req) => {
       departmentId: departmentId || null, designationId: designationId || null, shiftId: shiftId || null,
       phone: phone || null, joiningDate: joiningDate || null, emergencyContact: emergencyContact || null,
       managerId: managerId || null, passwordChangedAt: new Date(),
+      salaryType: ['MONTHLY', 'HOURLY'].includes(salaryType) ? salaryType : 'MONTHLY',
+      baseSalary: typeof baseSalary === 'number' && baseSalary >= 0 ? baseSalary : 0,
     },
     include: { department: true, designation: true },
   })

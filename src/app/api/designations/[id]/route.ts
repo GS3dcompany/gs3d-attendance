@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { requireAdmin, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 
-export const DELETE = apiHandler(async (_req, { params }) => {
+export const DELETE = apiHandler(async (req, { params }) => {
   await requireAdmin(req)
   const { id } = await params
   const count = await db.user.count({ where: { designationId: id } })

@@ -555,3 +555,39 @@ Stage Summary:
 - 6 real bugs found and fixed across auth, data mapping, API methods, and pagination
 - All 13 admin sections and 5 employee sections verified working on desktop + mobile
 - Application is now fully functional with correct data flow
+
+---
+Task ID: payroll-feature
+Agent: main (Z.ai Code)
+Task: Full Payroll System — salary management, auto payroll generation, pay slips
+
+Work Log:
+- Added FREELANCER role to auth system (Role type, API validation, separate nav, no leaves)
+- Extended Prisma schema: added salaryType (MONTHLY/HOURLY) and baseSalary to User model
+- Created PayrollRecord model with attendance summary + pay calculation fields
+- Updated members API (POST + PATCH) to accept salaryType/baseSalary fields
+- Created payroll API routes:
+  - POST /api/payroll/generate — auto-calculate payroll for all active members with salary
+  - GET /api/payroll?month=YYYY-MM — list payroll records with summary totals
+  - PATCH /api/payroll/[id] — update status (DRAFT→APPROVED→PAID), bonus, notes
+- Payroll calculation logic:
+  - Employees: base pay - (leave days × daily rate) - (absent days × daily rate) + (OT hours × hourly rate from salary) + bonus
+  - Freelancers: total work hours × hourly rate + bonus
+  - Working days computed from workWeek config minus holidays
+- Built PayrollPage UI with:
+  - Month navigator (← month picker →)
+  - Summary cards (Total Payout, Base Salaries, Overtime Pay, Deductions)
+  - Full payroll table with per-member breakdown
+  - Status management (Draft → Approve → Paid)
+  - Pay Slip modal with detailed breakdown, bonus/notes editor
+- Added salary fields (Salary Type dropdown + Base Salary input) to MemberDialog
+- Added "Payroll" nav item with Wallet icon for admin sidebar
+- Fixed 3 pre-existing build errors: _req→req in departments/designations/holidays DELETE routes, useRef null safety
+- Build passes cleanly, lint clean
+
+Stage Summary:
+- Full payroll system with automatic calculation from attendance + leave data
+- Supports both MONTHLY (employees) and HOURLY (freelancers) pay types
+- Admin can: set salary per member, generate payroll, approve, mark as paid, add bonus/notes
+- Pay slip view shows complete breakdown per member
+- 4 new API routes, 3 modified API routes, 1 new schema model, ~280 lines of UI code

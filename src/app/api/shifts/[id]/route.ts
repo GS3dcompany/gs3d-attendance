@@ -20,7 +20,7 @@ export const PATCH = apiHandler(async (req, { params }) => {
   return NextResponse.json({ ok: true })
 })
 
-export const DELETE = apiHandler(async (_req, { params }) => {
+export const DELETE = apiHandler(async (req, { params }) => {
   await requireAdmin(req)
   const { id } = await params
   const count = await db.user.count({ where: { shiftId: id } })

@@ -67,6 +67,8 @@ model User {
   shiftId          String?
   shift            Shift?       @relation(fields: [shiftId], references: [id])
   managerId        String? // self-reference by id (no FK to avoid cycles)
+  salaryType       String?      @default("MONTHLY") // MONTHLY | HOURLY
+  baseSalary       Float?      @default(0) // monthly salary or hourly rate
   joiningDate      String?
   emergencyContact String?
   profilePhoto     String? // base64 data URL
@@ -85,6 +87,7 @@ model User {
   leaveBalances    LeaveBalance[]
   refreshTokens    RefreshToken[]
   notifications    Notification[]
+  payrollRecords   PayrollRecord[]
 }
 
 // ─── Attendance ──────────────────────────────────────────────────
@@ -158,6 +161,41 @@ model LeaveRequest {
   approverId  String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+// ─── Payroll ─────────────────────────────────────────────────
+model PayrollRecord {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month            String   // YYYY-MM
+  // Attendance summary
+  workingDays      Int      @default(0)
+  presentDays      Int      @default(0)
+  absentDays       Int      @default(0)
+  leaveDays        Int      @default(0)
+  holidayDays      Int      @default(0)
+  totalWorkHours   Float    @default(0)
+  overtimeHours    Float    @default(0)
+  lateCount        Int      @default(0)
+  // Employee pay
+  basePay          Float    @default(0)
+  leaveDeduction   Float    @default(0)
+  absentDeduction  Float    @default(0)
+  overtimePay      Float    @default(0)
+  bonus            Float    @default(0)
+  netPay           Float    @default(0)
+  // Freelancer pay
+  hourlyRate       Float    @default(0)
+  totalHours       Float    @default(0)
+  totalPay         Float    @default(0)
+  // Status
+  status           String   @default("DRAFT") // DRAFT | APPROVED | PAID
+  paidAt           DateTime?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  @@unique([userId, month])
 }
 
 // ─── Security & Audit ────────────────────────────────────────────
