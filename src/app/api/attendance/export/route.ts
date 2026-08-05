@@ -6,7 +6,7 @@ import { buildExportWorkbook, workbookToBuffer } from '@/lib/excel'
 
 // GET /api/attendance/export?month=YYYY-MM
 export const GET = apiHandler(async (req) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const { searchParams } = new URL(req.url)
   const month = searchParams.get('month')
   const where: { date?: { startsWith: string }; deletedAt: null } = { deletedAt: null }

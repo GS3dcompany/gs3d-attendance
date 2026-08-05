@@ -4,14 +4,14 @@ import { requireUser, requireAdmin } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 import { getConfig, invalidateConfig } from '@/lib/config'
 
-export const GET = apiHandler(async () => {
-  await requireUser()
+export const GET = apiHandler(async (req) => {
+  await requireUser(req)
   const cfg = await getConfig()
   return NextResponse.json({ config: cfg })
 })
 
 export const PUT = apiHandler(async (req) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const body = await req.json().catch(() => ({}))
   const cfg = await getConfig()
   const updated = await db.attendanceConfig.update({ where: { id: cfg.id }, data: {

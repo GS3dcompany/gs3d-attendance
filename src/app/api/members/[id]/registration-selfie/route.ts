@@ -8,7 +8,7 @@ import { notify } from '@/lib/notify'
 
 // Admin captures/updates a member's registration selfie
 export const POST = apiHandler(async (req, { params }) => {
-  const session = await requireAdmin()
+  const session = await requireAdmin(req)
   const { id } = await params
   const { selfie } = await req.json().catch(() => ({}))
   if (!selfie || typeof selfie !== 'string' || !selfie.startsWith('data:image/')) {
@@ -32,7 +32,7 @@ export const POST = apiHandler(async (req, { params }) => {
 })
 
 export const DELETE = apiHandler(async (req, { params }) => {
-  const session = await requireAdmin()
+  const session = await requireAdmin(req)
   const { id } = await params
   await db.user.update({ where: { id }, data: { registrationSelfie: null, faceDescriptor: null, faceRegisteredAt: null } })
   await audit('FACE_REGISTER_CLEAR', { actorId: session.id, actorName: session.name, ip: clientIp(req) }, `Cleared for ${id}`, 'USER', id)

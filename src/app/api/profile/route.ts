@@ -4,8 +4,8 @@ import { requireUser, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 import { audit, clientIp } from '@/lib/audit'
 
-export const GET = apiHandler(async () => {
-  const s = await requireUser()
+export const GET = apiHandler(async (req) => {
+  const s = await requireUser(req)
   const user = await db.user.findUnique({
     where: { id: s.id },
     select: {
@@ -23,7 +23,7 @@ export const GET = apiHandler(async () => {
 })
 
 export const PATCH = apiHandler(async (req) => {
-  const s = await requireUser()
+  const s = await requireUser(req)
   const body = await req.json().catch(() => ({}))
   const { name, phone, emergencyContact, profilePhoto } = body
   await db.user.update({ where: { id: s.id }, data: {

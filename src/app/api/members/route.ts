@@ -4,8 +4,8 @@ import { hashPassword, requireAdmin, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 import { audit, clientIp } from '@/lib/audit'
 
-export const GET = apiHandler(async () => {
-  await requireAdmin()
+export const GET = apiHandler(async (req) => {
+  await requireAdmin(req)
   const users = await db.user.findMany({
     where: { deletedAt: null },
     orderBy: [{ role: 'desc' }, { createdAt: 'asc' }],
@@ -23,7 +23,7 @@ export const GET = apiHandler(async () => {
 })
 
 export const POST = apiHandler(async (req) => {
-  const session = await requireAdmin()
+  const session = await requireAdmin(req)
   const body = await req.json().catch(() => ({}))
   const { name, email, password, employeeId, departmentId, designationId, shiftId, phone, role, joiningDate, emergencyContact, managerId } = body
   if (!name || !email || !password) throw new HttpError(400, 'Name, email and password are required')

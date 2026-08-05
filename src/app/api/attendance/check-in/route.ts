@@ -9,7 +9,7 @@ import { notify } from '@/lib/notify'
 import { verifyFaces, detectFace } from '@/lib/face'
 
 export const POST = apiHandler(async (req) => {
-  const session = await requireUser()
+  const session = await requireUser(req)
   const body = await req.json().catch(() => ({}))
   const { selfie, lat, lng, accuracy, mode, livenessToken } = body
   if (!selfie || typeof selfie !== 'string') throw new HttpError(400, 'Selfie is required to check in')

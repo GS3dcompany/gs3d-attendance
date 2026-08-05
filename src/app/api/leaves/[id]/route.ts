@@ -7,7 +7,7 @@ import { notify } from '@/lib/notify'
 
 // Approve / reject leave request
 export const PATCH = apiHandler(async (req, { params }) => {
-  const session = await requireAdmin()
+  const session = await requireAdmin(req)
   const { id } = await params
   const { status } = await req.json().catch(() => ({}))
   if (!['APPROVED', 'REJECTED'].includes(status)) throw new HttpError(400, 'Invalid status')

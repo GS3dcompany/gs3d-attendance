@@ -72,7 +72,7 @@ function verifyToken<T = { [k: string]: unknown }>(token: string): T | null {
 }
 
 // ---------- Sessions ----------
-export async function createSession(user: SessionUser, remember = false) {
+export async function createSession(user: SessionUser, remember = false): Promise<string> {
   const accessTtl = remember ? SESSION_TTL * 4 : SESSION_TTL
   const refreshTtl = remember ? REFRESH_TTL * 2 : REFRESH_TTL
   const access = signToken({ sub: user.id, u: user, typ: 'access' }, accessTtl)
@@ -94,6 +94,8 @@ export async function createSession(user: SessionUser, remember = false) {
     httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production',
     path: '/', maxAge: refreshTtl,
   })
+  // Return the access token so the client can use it as a bearer token fallback
+  return access
 }
 
 function hashToken(token: string): string {
@@ -111,7 +113,27 @@ export async function destroySession() {
   store.delete(REFRESH_COOKIE)
 }
 
-export async function getSession(): Promise<SessionUser | null> {
+export async function getSessionFromRequest(req: Request): Promise<SessionUser | null> {
+  // Check Authorization header first (bearer token fallback for iframe/sandboxed envs)
+  const authHeader = req.headers.get('authorization')
+  if (authHeader?.startsWith('Bearer ')) {
+    const token = authHeader.slice(7)
+    const payload = verifyToken<{ sub: string; u: SessionUser; typ: string }>(token)
+    if (payload?.u) {
+      const user = await db.user.findUnique({ where: { id: payload.u.id } })
+      if (user && user.active && !user.deletedAt) return hydrate(user)
+    }
+  }
+  return null
+}
+
+export async function getSession(req?: Request): Promise<SessionUser | null> {
+  // First try bearer token from request (reliable fallback for iframe/sandbox)
+  if (req) {
+    const fromReq = await getSessionFromRequest(req)
+    if (fromReq) return fromReq
+  }
+  // Then try cookies
   const store = await cookies()
   const token = store.get(SESSION_COOKIE)?.value
   if (token) {
@@ -138,16 +160,16 @@ export async function getSession(): Promise<SessionUser | null> {
   return null
 }
 
-export async function requireUser(): Promise<SessionUser> {
-  const s = await getSession()
+export async function requireUser(req?: Request): Promise<SessionUser> {
+  const s = await getSession(req)
   if (!s) throw new HttpError(401, 'Unauthorized')
   // touch lastActive
   db.user.update({ where: { id: s.id }, data: { lastActiveAt: new Date() } }).catch(() => {})
   return s
 }
 
-export async function requireAdmin(): Promise<SessionUser> {
-  const s = await requireUser()
+export async function requireAdmin(req?: Request): Promise<SessionUser> {
+  const s = await requireUser(req)
   if (s.role !== 'ADMIN') throw new HttpError(403, 'Admin access required')
   return s
 }

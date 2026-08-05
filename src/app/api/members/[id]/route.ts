@@ -6,7 +6,7 @@ import { audit, clientIp } from '@/lib/audit'
 
 // Soft delete (move to recycle bin). Purge is via /api/recycle-bin.
 export const DELETE = apiHandler(async (req, { params }) => {
-  const session = await requireAdmin()
+  const session = await requireAdmin(req)
   const { id } = await params
   if (id === session.id) throw new HttpError(400, 'You cannot delete your own account')
   const user = await db.user.findUnique({ where: { id } })
@@ -22,7 +22,7 @@ export const DELETE = apiHandler(async (req, { params }) => {
 })
 
 export const PATCH = apiHandler(async (req, { params }) => {
-  const session = await requireAdmin()
+  const session = await requireAdmin(req)
   const { id } = await params
   const body = await req.json().catch(() => ({}))
   const user = await db.user.findUnique({ where: { id } })

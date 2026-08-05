@@ -1,0 +1,465 @@
+   445→        <div className="flex gap-2"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 w-56" /></div><Button onClick={() => setDialog({})}><Plus className="h-4 w-4 mr-2" />Add Member</Button></div>
+   446→      </div>
+   447→      {loading ? <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{[...Array(6)].map((_, i) => <Card key={i}><CardContent className="p-4"><Skeleton className="h-20" /></CardContent></Card>)}</div> : filtered.length === 0 ? <Card><CardContent className="flex flex-col items-center py-12 text-muted-foreground"><Users className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No members found</p></CardContent></Card> : (
+   448→        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{filtered.map(m => (
+   449→          <Card key={m.id} className={`transition-shadow hover:shadow-md ${!m.active ? 'opacity-60' : ''}`}><CardContent className="p-4">
+   450→            <div className="flex items-start justify-between">
+   451→              <div className="flex items-center gap-3"><Avatar className="h-10 w-10"><AvatarFallback className={`text-sm font-semibold ${m.active ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{ini(m.name)}</AvatarFallback><div><p className="font-medium text-sm">{m.name}</p><p className="text-xs text-muted-foreground">{m.email}</p></div></div>
+   452→              <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+   453→                <DropdownMenuItem onClick={() => setDialog(m)}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>
+   454→                <DropdownMenuItem onClick={() => resetPw(m.id)}><Unlock className="h-4 w-4 mr-2" />Reset Password</DropdownMenuItem>
+   455→                <DropdownMenuItem onClick={() => toggleActive(m.id, m.active)}><Ban className="h-4 w-4 mr-2" />{m.active ? 'Deactivate' : 'Activate'}</DropdownMenuItem>
+   456→                <DropdownMenuItem className="text-destructive" onClick={() => setConfirmDel(m.id)}><Trash2 className="h-4 w-4 mr-2" />Delete</DropdownMenuItem>
+   457→              </DropdownMenuContent></DropdownMenu>
+   458→            </div>
+   459→            <div className="flex flex-wrap gap-1.5 mt-3">
+   460→              <Badge variant="outline" className="text-xs">{m.role}</Badge>
+   461→              {m.department && <Badge variant="secondary" className="text-xs">{m.department}</Badge>}
+   462→              {m.designation && <Badge variant="secondary" className="text-xs">{m.designation}</Badge>}
+   463→              {!m.active && <Badge variant="outline" className="text-xs bg-red-500/10 text-red-600 dark:text-red-400">Inactive</Badge>}
+   464→              {m.faceRegistered && <Badge variant="outline" className="text-xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">Face</Badge>}
+   465→            </div>
+   466→            {m.employeeId && <p className="text-xs text-muted-foreground mt-2">ID: {m.employeeId}</p>}
+   467→          </CardContent></Card>))}</div>)}
+   468→      {/* Member Dialog */}
+   469→      <MemberDialog open={!!dialog} data={dialog} onClose={() => setDialog(null)} onSave={saveMember} />
+   470→      <AlertDialog open={!!confirmDel} onOpenChange={o => !o && setConfirmDel(null)}>
+   471→        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete Member</AlertDialogTitle><AlertDialogDescription>This will soft-delete the member. They can be restored from the Recycle Bin.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel onClick={() => setConfirmDel(null)}>Cancel</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => confirmDel && delMember(confirmDel)}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+   472→      </AlertDialog>
+   473→    </div>
+   474→  )
+   475→}
+   476→
+   477→function MemberDialog({ open, data, onClose, onSave }: { open: boolean; data: any; onClose: () => void; onSave: (d: any) => Promise<void> }) {
+   478→  const [f, setF] = useState({ name: '', email: '', password: '', role: 'EMPLOYEE', employeeId: '', departmentId: '', shiftId: '' })
+   479→  const [saving, setSaving] = useState(false)
+   480→  const [depts, setDepts] = useState<Dept[]>([])
+   481→  useEffect(() => {
+   482→    if (open) {
+   483→      apiFetch<{ departments: Dept[] }>('/api/departments').then(r => setDepts(r.departments || [])).catch(() => {})
+   484→      setF({ name: data?.name || '', email: data?.email || '', password: '', role: data?.role || 'EMPLOYEE', employeeId: data?.employeeId || '', departmentId: data?.departmentId || '', shiftId: data?.shiftId || '' })
+   485→    }
+   486→  }, [open, data])
+   487→  const save = async (e: React.FormEvent) => { e.preventDefault(); setSaving(true); await onSave({ ...f, id: data?.id }); setSaving(false) }
+   488→  return (
+   489→    <Dialog open={open} onOpenChange={o => !o && onClose()}>
+   490→      <DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>{data?.id ? 'Edit Member' : 'Add Member'}</DialogTitle><DialogDescription>{data?.id ? 'Update member details.' : 'Create a new team member.'}</DialogDescription></DialogHeader>
+   491→        <form onSubmit={save} className="space-y-3">
+   492→          <div className="space-y-1.5"><Label>Name</Label><Input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} required /></div>
+   493→          <div className="space-y-1.5"><Label>Email</Label><Input type="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} required /></div>
+   494→          {!data?.id && <div className="space-y-1.5"><Label>Password</Label><Input type="password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} required minLength={6} /></div>}
+   495→          <div className="grid grid-cols-2 gap-3">
+   496→            <div className="space-y-1.5"><Label>Role</Label><Select value={f.role} onValueChange={v => setF({ ...f, role: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ADMIN">Admin</SelectItem><SelectItem value="EMPLOYEE">Employee</SelectItem><SelectItem value="MANAGER">Manager</SelectItem></SelectContent></Select></div>
+   497→            <div className="space-y-1.5"><Label>Employee ID</Label><Input value={f.employeeId} onChange={e => setF({ ...f, employeeId: e.target.value })} /></div>
+   498→          </div>
+   499→          <div className="space-y-1.5"><Label>Department</Label><Select value={f.departmentId} onValueChange={v => setF({ ...f, departmentId: v })}><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger><SelectContent>{depts.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></div>
+   500→          <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Check className="h-4 w-4 mr-2" />}{data?.id ? 'Update' : 'Create'}</Button></DialogFooter>
+   501→        </form>
+   502→      </DialogContent>
+   503→    </Dialog>
+   504→  )
+   505→}
+   506→
+   507→// ═════════════════════════════════════════════════════════
+   508→// ORGANIZATION
+   509→// ═════════════════════════════════════════════════════════
+   510→function OrgPage() {
+   511→  return (
+   512→    <div className="space-y-6"><div><h1 className="text-2xl font-bold tracking-tight">Organization</h1><p className="text-sm text-muted-foreground mt-1">Manage departments, shifts, designations, and holidays</p></div>
+   513→      <Tabs defaultValue="departments" className="space-y-4">
+   514→        <TabsList className="grid w-full grid-cols-4"><TabsTrigger value="departments">Departments</TabsTrigger><TabsTrigger value="shifts">Shifts</TabsTrigger><TabsTrigger value="designations">Designations</TabsTrigger><TabsTrigger value="holidays">Holidays</TabsTrigger></TabsList>
+   515→        <TabsContent value="departments"><DeptTab /></TabsContent>
+   516→        <TabsContent value="shifts"><ShiftTab /></TabsContent>
+   517→        <TabsContent value="designations"><DesigTab /></TabsContent>
+   518→        <TabsContent value="holidays"><HolidayTab /></TabsContent>
+   519→      </Tabs>
+   520→    </div>
+   521→  )
+   522→}
+   523→
+   524→function DeptTab() {
+   525→  const [items, setItems] = useState<Dept[]>([])
+   526→  const [loading, setLoading] = useState(true)
+   527→  const [dlg, setDlg] = useState<any>(null)
+   528→  const load = useCallback(async () => { setLoading(true); try { const r = await apiFetch<{ departments: Dept[] }>('/api/departments'); setItems(r.departments || []) } catch {} finally { setLoading(false) } }, [])
+   529→  useEffect(() => { load() }, [load])
+   530→  const save = async (d: any) => { try { if (d.id) { await apiFetch(`/api/departments/${d.id}`, { method: 'PUT', body: JSON.stringify(d) }) } else { await apiFetch('/api/departments', { method: 'POST', body: JSON.stringify(d) }) } toast.success('Saved'); setDlg(null); load() } catch (e: any) { toast.error(e?.message) } }
+   531→  const del = async (id: string) => { try { await apiFetch(`/api/departments/${id}`, { method: 'DELETE' }); toast.success('Deleted'); load() } catch (e: any) { toast.error(e?.message) } }
+   532→  return (
+   533→    <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-base">Departments</CardTitle><Button size="sm" onClick={() => setDlg({})}><Plus className="h-4 w-4 mr-1" />Add</Button></CardHeader><CardContent className="p-0">
+   534→      {loading ? <div className="p-4 space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10" />)}</div> : items.length === 0 ? <div className="flex flex-col items-center py-8 text-muted-foreground"><Building2 className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No departments</p></div> : (
+   535→        <Table><TableHeader><TableRow><TableHead className="text-xs">Name</TableHead><TableHead className="text-xs">Members</TableHead><TableHead className="text-xs">Status</TableHead><TableHead className="text-xs w-20">Actions</TableHead></TableRow></TableHeader><TableBody>{items.map(d => <TableRow key={d.id}><TableCell className="font-medium text-sm">{d.name}{d.description && <span className="block text-xs text-muted-foreground">{d.description}</span>}</TableCell><TableCell className="text-sm">{d._count?.users ?? 0}</TableCell><TableCell><Badge variant="outline" className={`text-xs ${d.active ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'}`}>{d.active ? 'Active' : 'Inactive'}</Badge></TableCell><TableCell><div className="flex gap-1"><Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setDlg(d)}><Pencil className="h-3.5 w-3.5" /></Button><Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => del(d.id)}><Trash2 className="h-3.5 w-3.5" /></Button></div></TableCell></TableRow>)}</TableBody></Table>)}
+   536→    </CardContent></Card>
+   537→  )
+   538→}
+   539→
+   540→function ShiftTab() {
+   541→  const [items, setItems] = useState<Shift[]>([])
+   542→  const [loading, setLoading] = useState(true)
+   543→  const load = useCallback(async () => { setLoading(true); try { const r = await apiFetch<{ shifts: Shift[] }>('/api/shifts'); setItems(r.shifts || []) } catch {} finally { setLoading(false) } }, [])
+   544→  useEffect(() => { load() }, [load])
+   545→  return (
+   546→    <Card><CardHeader><CardTitle className="text-base">Shifts</CardTitle></CardHeader><CardContent className="p-0">
+   547→      {loading ? <div className="p-4 space-y-2">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-10" />)}</div> : items.length === 0 ? <div className="flex flex-col items-center py-8 text-muted-foreground"><Clock className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No shifts configured</p></div> : (
+   548→        <Table><TableHeader><TableRow><TableHead className="text-xs">Name</TableHead><TableHead className="text-xs">Start</TableHead><TableHead className="text-xs">End</TableHead><TableHead className="text-xs">Late Threshold</TableHead><TableHead className="text-xs">Status</TableHead></TableRow></TableHeader><TableBody>{items.map(s => <TableRow key={s.id}><TableCell className="font-medium text-sm">{s.name}</TableCell><TableCell className="text-sm tabular-nums">{s.startTime}</TableCell><TableCell className="text-sm tabular-nums">{s.endTime}</TableCell><TableCell className="text-sm">{s.lateThreshold} min</TableCell><TableCell><Badge variant="outline" className={`text-xs ${s.active ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'}`}>{s.active ? 'Active' : 'Inactive'}</Badge></TableCell></TableRow>)}</TableBody></Table>)}
+   549→    </CardContent></Card>
+   550→  )
+   551→}
+   552→
+   553→function DesigTab() {
+   554→  const [items, setItems] = useState<Desig[]>([])
+   555→  const [loading, setLoading] = useState(true)
+   556→  const load = useCallback(async () => { setLoading(true); try { const r = await apiFetch<{ designations: Desig[] }>('/api/designations'); setItems(r.designations || []) } catch {} finally { setLoading(false) } }, [])
+   557→  useEffect(() => { load() }, [load])
+   558→  return (
+   559→    <Card><CardHeader><CardTitle className="text-base">Designations</CardTitle></CardHeader><CardContent className="p-0">
+   560→      {loading ? <div className="p-4 space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10" />)}</div> : items.length === 0 ? <div className="flex flex-col items-center py-8 text-muted-foreground"><Briefcase className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No designations</p></div> : (
+   561→        <Table><TableHeader><TableRow><TableHead className="text-xs">Name</TableHead><TableHead className="text-xs">Department</TableHead><TableHead className="text-xs">Status</TableHead></TableRow></TableHeader><TableBody>{items.map(d => <TableRow key={d.id}><TableCell className="font-medium text-sm">{d.name}</TableCell><TableCell className="text-sm text-muted-foreground">{d.department || '—'}</TableCell><TableCell><Badge variant="outline" className={`text-xs ${d.active ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'}`}>{d.active ? 'Active' : 'Inactive'}</Badge></TableCell></TableRow>)}</TableBody></Table>)}
+   562→    </CardContent></Card>
+   563→  )
+   564→}
+   565→
+   566→function HolidayTab() {
+   567→  const [items, setItems] = useState<Hol[]>([])
+   568→  const [loading, setLoading] = useState(true)
+   569→  const load = useCallback(async () => { setLoading(true); try { const r = await apiFetch<{ holidays: Hol[] }>('/api/holidays'); setItems(r.holidays || []) } catch {} finally { setLoading(false) } }, [])
+   570→  useEffect(() => { load() }, [load])
+   571→  return (
+   572→    <Card><CardHeader><CardTitle className="text-base">Holidays</CardTitle></CardHeader><CardContent className="p-0">
+   573→      {loading ? <div className="p-4 space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10" />)}</div> : items.length === 0 ? <div className="flex flex-col items-center py-8 text-muted-foreground"><Calendar className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No holidays</p></div> : (
+   574→        <Table><TableHeader><TableRow><TableHead className="text-xs">Name</TableHead><TableHead className="text-xs">Date</TableHead><TableHead className="text-xs">Recurring</TableHead></TableRow></TableHeader><TableBody>{items.map(h => <TableRow key={h.id}><TableCell className="font-medium text-sm">{h.name}</TableCell><TableCell className="text-sm">{fmt(h.date)}</TableCell><TableCell><Badge variant="outline" className="text-xs">{h.recurring ? 'Every Year' : 'One-time'}</Badge></TableCell></TableRow>)}</TableBody></Table>)}
+   575→    </CardContent></Card>
+   576→  )
+   577→}
+   578→
+   579→// ═════════════════════════════════════════════════════════
+   580→// LEAVE REQUESTS
+   581→// ═════════════════════════════════════════════════════════
+   582→function LeavePage() {
+   583→  const { user } = useAuth()
+   584→  const isAdmin = user?.role === 'ADMIN'
+   585→  const [reqs, setReqs] = useState<LeaveReq[]>([])
+   586→  const [bals, setBals] = useState<LeaveBal[]>([])
+   587→  const [loading, setLoading] = useState(true)
+   588→  const [tab, setTab] = useState('pending')
+   589→  const [applyOpen, setApplyOpen] = useState(false)
+   590→  const load = useCallback(async () => { setLoading(true); try { const r = await apiFetch<{ requests: LeaveReq[]; balances: LeaveBal[] }>('/api/leaves'); setReqs(r.requests || []); setBals(r.balances || []) } catch {} finally { setLoading(false) } }, [])
+   591→  useEffect(() => { load() }, [load])
+   592→  const act = async (id: string, status: string) => { try { await apiFetch(`/api/leaves/${id}`, { method: 'PUT', body: JSON.stringify({ status }) }); toast.success(status === 'APPROVED' ? 'Approved' : 'Rejected'); load() } catch (e: any) { toast.error(e?.message) } }
+   593→  const filtered = tab === 'all' ? reqs : reqs.filter(r => r.status === tab.toUpperCase())
+   594→  const pendingCount = reqs.filter(r => r.status === 'PENDING').length
+   595→  return (
+   596→    <div className="space-y-4">
+   597→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   598→        <div><h1 className="text-2xl font-bold tracking-tight">{isAdmin ? 'Leave Requests' : 'My Leaves'}</h1><p className="text-sm text-muted-foreground mt-0.5">{pendingCount} pending</p></div>
+   599→        {!isAdmin && <Button onClick={() => setApplyOpen(true)}><Plus className="h-4 w-4 mr-2" />Apply for Leave</Button>}
+   600→      </div>
+   601→      {/* Balance cards */}
+   602→      {bals.length > 0 && <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">{bals.map(b => (
+   603→        <Card key={b.type}><CardContent className="p-3"><p className="text-xs text-muted-foreground uppercase tracking-wider">{b.type}</p><div className="flex items-baseline gap-2 mt-1"><span className="text-xl font-bold">{b.remaining}</span><span className="text-xs text-muted-foreground">/ {b.total} days</span></div><div className="mt-2 h-1.5 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: `${(b.used / b.total) * 100}%` }} /></div></CardContent></Card>
+   604→      ))}</div>}
+   605→      {/* Tabs */}
+   606→      <Tabs value={tab} onValueChange={setTab}>
+   607→        <TabsList><TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger><TabsTrigger value="all">All</TabsTrigger></TabsList>
+   608→        <div className="mt-4">
+   609→          {loading ? <Card><CardContent className="p-4 space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16" />)}</CardContent></Card> : filtered.length === 0 ? <Card><CardContent className="flex flex-col items-center py-12 text-muted-foreground"><Plane className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No leave requests</p></CardContent></Card> : (
+   610→            <div className="space-y-3">{filtered.map(r => (
+   611→              <Card key={r.id}><CardContent className="p-4">
+   612→                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+   613→                  <div className="flex items-start gap-3">
+   614→                    <Avatar className="h-10 w-10"><AvatarFallback className="text-xs bg-primary/10 text-primary">{ini(r.user?.name || 'U')}</AvatarFallback></Avatar>
+   615→                    <div><p className="font-medium text-sm">{isAdmin ? r.user?.name : r.type}</p><p className="text-xs text-muted-foreground">{r.type} · {fmt(r.fromDate)} – {fmt(r.toDate)}</p>{r.reason && <p className="text-xs text-muted-foreground mt-1">{r.reason}</p>}</div>
+   616→                  </div>
+   617→                  <div className="flex items-center gap-2">
+   618→                    <Badge variant="outline" className={lCol(r.status)}>{r.status}</Badge>
+   619→                    {isAdmin && r.status === 'PENDING' && <><Button size="sm" className="h-7" onClick={() => act(r.id, 'APPROVED')}><Check className="h-3.5 w-3.5 mr-1" />Approve</Button><Button size="sm" variant="outline" className="h-7 text-destructive" onClick={() => act(r.id, 'REJECTED')}><X className="h-3.5 w-3.5 mr-1" />Reject</Button></>}
+   620→                  </div>
+   621→                </div>
+   622→              </CardContent></Card>))}</div>)}
+   623→        </div>
+   624→      </Tabs>
+   625→      {/* Apply dialog */}
+   626→      <ApplyLeaveDialog open={applyOpen} onClose={() => { setApplyOpen(false); load() }} />
+   627→    </div>
+   628→  )
+   629→}
+   630→
+   631→function ApplyLeaveDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+   632→  const [type, setType] = useState('SICK_LEAVE')
+   633→  const [from, setFrom] = useState('')
+   634→  const [to, setTo] = useState('')
+   635→  const [reason, setReason] = useState('')
+   636→  const [saving, setSaving] = useState(false)
+   637→  const submit = async (e: React.FormEvent) => { e.preventDefault(); setSaving(true); try { await apiFetch('/api/leaves', { method: 'POST', body: JSON.stringify({ type, fromDate: from, toDate: to, reason }) }); toast.success('Leave applied'); onClose() } catch (e: any) { toast.error(e?.message) } finally { setSaving(false) } }
+   638→  useEffect(() => { if (open) { setType('SICK_LEAVE'); setFrom(''); setTo(''); setReason('') } }, [open])
+   639→  return (
+   640→    <Dialog open={open} onOpenChange={o => !o && onClose()}>
+   641→      <DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Apply for Leave</DialogTitle><DialogDescription>Submit a leave request for approval.</DialogDescription></DialogHeader>
+   642→        <form onSubmit={submit} className="space-y-3">
+   643→          <div className="space-y-1.5"><Label>Type</Label><Select value={type} onValueChange={setType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="SICK_LEAVE">Sick Leave</SelectItem><SelectItem value="CASUAL_LEAVE">Casual Leave</SelectItem><SelectItem value="EARNED_LEAVE">Earned Leave</SelectItem><SelectItem value="MATERNITY_LEAVE">Maternity Leave</SelectItem><SelectItem value="PATERNITY_LEAVE">Paternity Leave</SelectItem></SelectContent></Select></div>
+   644→          <div className="grid grid-cols-2 gap-3">
+   645→            <div className="space-y-1.5"><Label>From</Label><Input type="date" value={from} onChange={e => setFrom(e.target.value)} required /></div>
+   646→            <div className="space-y-1.5"><Label>To</Label><Input type="date" value={to} onChange={e => setTo(e.target.value)} required /></div>
+   647→          </div>
+   648→          <div className="space-y-1.5"><Label>Reason</Label><Textarea value={reason} onChange={e => setReason(e.target.value)} rows={3} placeholder="Optional reason..." /></div>
+   649→          <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Check className="h-4 w-4 mr-2" />}Submit</Button></DialogFooter>
+   650→        </form>
+   651→      </DialogContent>
+   652→    </Dialog>
+   653→  )
+   654→}
+   655→
+   656→// ═════════════════════════════════════════════════════════
+   657→// SETTINGS
+   658→// ═════════════════════════════════════════════════════════
+   659→function SettingsPage() {
+   660→  const [s, setS] = useState<any>(null)
+   661→  const [loading, setLoading] = useState(true)
+   662→  const [saving, setSaving] = useState(false)
+   663→  const load = useCallback(async () => { setLoading(true); try { const r = await apiFetch<any>('/api/settings'); setS(r) } catch {} finally { setLoading(false) } }, [])
+   664→  useEffect(() => { load() }, [load])
+   665→  const save = async () => { setSaving(true); try { await apiFetch('/api/settings', { method: 'PUT', body: JSON.stringify(s) }); toast.success('Settings saved') } catch (e: any) { toast.error(e?.message) } finally { setSaving(false) } }
+   666→  const upd = (k: string, v: any) => setS({ ...s, [k]: v })
+   667→  if (loading) return <div className="space-y-4"><Skeleton className="h-10 w-48" /><Skeleton className="h-[400px]" /></div>
+   668→  if (!s) return <Card><CardContent className="flex flex-col items-center py-12 text-muted-foreground"><SettingsIcon className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">Unable to load settings</p></CardContent></Card>
+   669→  return (
+   670→    <div className="space-y-6"><div><h1 className="text-2xl font-bold tracking-tight">Settings</h1><p className="text-sm text-muted-foreground mt-1">Configure attendance system settings</p></div>
+   671→      <div className="grid gap-4">
+   672→        <Card><CardHeader><CardTitle className="text-base">Office Hours</CardTitle></CardHeader><CardContent className="space-y-4">
+   673→          <div className="grid grid-cols-2 gap-4">
+   674→            <div className="space-y-1.5"><Label>Start Time</Label><Input type="time" value={s.officeStartTime || '09:00'} onChange={e => upd('officeStartTime', e.target.value)} /></div>
+   675→            <div className="space-y-1.5"><Label>End Time</Label><Input type="time" value={s.officeEndTime || '18:00'} onChange={e => upd('officeEndTime', e.target.value)} /></div>
+   676→          </div>
+   677→          <div className="space-y-1.5"><Label>Late Threshold (minutes)</Label><Input type="number" min={1} max={120} value={s.lateThreshold ?? 15} onChange={e => upd('lateThreshold', parseInt(e.target.value) || 15)} /></div>
+   678→        </CardContent></Card>
+   679→        <Card><CardHeader><CardTitle className="text-base">Features</CardTitle></CardHeader><CardContent className="space-y-4">
+   680→          <div className="flex items-center justify-between"><div><p className="text-sm font-medium">Geolocation Tracking</p><p className="text-xs text-muted-foreground">Require location for check-in</p></div><Switch checked={!!s.geoEnabled} onCheckedChange={v => upd('geoEnabled', v)} /></div>
+   681→          <Separator /><div className="flex items-center justify-between"><div><p className="text-sm font-medium">Face Verification</p><p className="text-xs text-muted-foreground">Require selfie for check-in/out</p></div><Switch checked={!!s.faceEnabled} onCheckedChange={v => upd('faceEnabled', v)} /></div>
+   682→        </CardContent></Card>
+   683→        <Card><CardHeader><CardTitle className="text-base">Work Week</CardTitle><CardDescription>Select working days</CardDescription></CardHeader><CardContent>
+   684→          <div className="grid grid-cols-7 gap-2">{DAYS.map((d, i) => (
+   685→            <button key={d} onClick={() => { const ww = [...(s.workWeek || [1,2,3,4,5])]; const idx = ww.indexOf(i); if (idx >= 0) ww.splice(idx, 1); else ww.push(i); ww.sort(); upd('workWeek', ww) }} className={`flex flex-col items-center gap-1 p-2 rounded-lg text-xs font-medium transition-all ${((s.workWeek || [1,2,3,4,5]).includes(i)) ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'}`}><span>{d}</span><Check className={`h-3 w-3 ${((s.workWeek || [1,2,3,4,5]).includes(i)) ? 'opacity-100' : 'opacity-0'}`} /></button>
+   686→          ))}</div>
+   687→        </CardContent></Card>
+   688→        <Card><CardHeader><CardTitle className="text-base">Company</CardTitle></CardHeader><CardContent className="space-y-4">
+   689→          <div className="space-y-1.5"><Label>Company Name</Label><Input value={s.companyName || ''} onChange={e => upd('companyName', e.target.value)} /></div>
+   690→        </CardContent></Card>
+   691→        <Button onClick={save} disabled={saving} className="w-full sm:w-auto">{saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Check className="h-4 w-4 mr-2" />}Save Settings</Button>
+   692→      </div>
+   693→    </div>
+   694→  )
+   695→}
+   696→
+   697→// ═════════════════════════════════════════════════════════
+   698→// PROFILE
+   699→// ═════════════════════════════════════════════════════════
+   700→function ProfilePage() {
+   701→  const { user } = useAuth()
+   702→  const [profile, setProfile] = useState<any>(null)
+   703→  const [loading, setLoading] = useState(true)
+   704→  const [pwOpen, setPwOpen] = useState(false)
+   705→  const load = useCallback(async () => { setLoading(true); try { const r = await apiFetch<any>('/api/profile'); setProfile(r) } catch {} finally { setLoading(false) } }, [])
+   706→  useEffect(() => { load() }, [load])
+   707→  if (loading) return <div className="space-y-4"><Skeleton className="h-10 w-48" /><Skeleton className="h-[400px]" /></div>
+   708→  const p = profile?.user || user
+   709→  return (
+   710→    <div className="space-y-6"><div><h1 className="text-2xl font-bold tracking-tight">Profile</h1><p className="text-sm text-muted-foreground mt-1">Your account details</p></div>
+   711→      <div className="grid lg:grid-cols-3 gap-6">
+   712→        <Card className="lg:col-span-1"><CardContent className="p-6 flex flex-col items-center text-center">
+   713→          <div className="relative mb-4"><Avatar className="h-24 w-24"><AvatarFallback className="text-2xl font-bold bg-primary/15 text-primary">{p ? ini(p.name) : '?'}</AvatarFallback></Avatar><div className="absolute -bottom-1 -right-1 rounded-full bg-emerald-500 p-1"><Check className="h-3 w-3 text-white" /></div></div>
+   714→          <h2 className="text-lg font-semibold">{p?.name}</h2>
+   715→          <p className="text-sm text-muted-foreground">{p?.email}</p>
+   716→          <div className="flex flex-wrap gap-1.5 mt-3 justify-center">
+   717→            <Badge variant="outline" className={p?.role === 'ADMIN' ? 'bg-primary/15 text-primary border-primary/20' : ''}>{p?.role}</Badge>
+   718→            {p?.department && <Badge variant="secondary">{p.department}</Badge>}
+   719→            {p?.designation && <Badge variant="secondary">{p.designation}</Badge>}
+   720→          </div>
+   721→          {p?.employeeId && <p className="text-xs text-muted-foreground mt-3">Employee ID: {p.employeeId}</p>}
+   722→          <Separator className="my-4" />
+   723→          <div className="w-full space-y-3 text-left">
+   724→            <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Face Registration</span><Badge variant="outline" className={profile?.user?.faceRegistered ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}>{profile?.user?.faceRegistered ? 'Registered' : 'Not Registered'}</Badge></div>
+   725→            <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Last Active</span><span className="font-medium">{p?.lastActiveAt ? relT(p.lastActiveAt) : 'Never'}</span></div>
+   726→          </div>
+   727→          <Button variant="outline" className="w-full mt-4" onClick={() => setPwOpen(true)}><KeyRound className="h-4 w-4 mr-2" />Change Password</Button>
+   728→        </CardContent></Card>
+   729→        <Card className="lg:col-span-2"><CardHeader><CardTitle className="text-base">Details</CardTitle></CardHeader><CardContent>
+   730→          <div className="grid sm:grid-cols-2 gap-4">
+   731→            {[{ l: 'Full Name', v: p?.name }, { l: 'Email', v: p?.email }, { l: 'Role', v: p?.role }, { l: 'Department', v: p?.department || '—' }, { l: 'Designation', v: p?.designation || '—' }, { l: 'Employee ID', v: p?.employeeId || '—' }, { l: 'Joined', v: p?.createdAt ? fmt(p.createdAt) : '—' }].map(x => (
+   732→              <div key={x.l} className="space-y-1"><p className="text-xs text-muted-foreground uppercase tracking-wider">{x.l}</p><p className="text-sm font-medium">{x.v}</p></div>
+   733→            ))}
+   734→          </div>
+   735→        </CardContent></Card>
+   736→      </div>
+   737→      <ChangePwDialog open={pwOpen} onClose={() => setPwOpen(false)} />
+   738→    </div>
+   739→  )
+   740→}
+   741→
+   742→function ChangePwDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+   743→  const [cur, setCur] = useState('')
+   744→  const [nw, setNw] = useState('')
+   745→  const [cf, setCf] = useState('')
+   746→  const [saving, setSaving] = useState(false)
+   747→  const submit = async (e: React.FormEvent) => { e.preventDefault(); if (nw !== cf) { toast.error('Passwords do not match'); return }; setSaving(true); try { await apiFetch('/api/profile/change-password', { method: 'POST', body: JSON.stringify({ currentPassword: cur, newPassword: nw }) }); toast.success('Password changed'); onClose() } catch (e: any) { toast.error(e?.message) } finally { setSaving(false) } }
+   748→  useEffect(() => { if (open) { setCur(''); setNw(''); setCf('') } }, [open])
+   749→  return (
+   750→    <Dialog open={open} onOpenChange={o => !o && onClose()}>
+   751→      <DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Change Password</DialogTitle></DialogHeader>
+   752→        <form onSubmit={submit} className="space-y-3">
+   753→          <div className="space-y-1.5"><Label>Current Password</Label><Input type="password" value={cur} onChange={e => setCur(e.target.value)} required /></div>
+   754→          <div className="space-y-1.5"><Label>New Password</Label><Input type="password" value={nw} onChange={e => setNw(e.target.value)} required minLength={6} /></div>
+   755→          <div className="space-y-1.5"><Label>Confirm New Password</Label><Input type="password" value={cf} onChange={e => setCf(e.target.value)} required minLength={6} /></div>
+   756→          <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : 'Change'}</Button></DialogFooter>
+   757→        </form>
+   758→      </DialogContent>
+   759→    </Dialog>
+   760→  )
+   761→}
+   762→
+   763→// ═════════════════════════════════════════════════════════
+   764→// IMPORT / EXPORT
+   765→// ═════════════════════════════════════════════════════════
+   766→function ImportExportPage() {
+   767→  const [importing, setImporting] = useState(false)
+   768→  const [progress, setProgress] = useState(0)
+   769→  const [file, setFile] = useState<File | null>(null)
+   770→  const handleImport = async () => {
+   771→    if (!file) return; setImporting(true); setProgress(0)
+   772→    try {
+   773→      const fd = new FormData(); fd.append('file', file)
+   774→      // Simulate progress for demo
+   775→      const iv = setInterval(() => setProgress(p => Math.min(p + 10, 90)), 200)
+   776→      await apiFetch('/api/import', { method: 'POST', body: fd })
+   777→      clearInterval(iv); setProgress(100)
+   778→      toast.success('Import completed'); setFile(null)
+   779→    } catch (e: any) { toast.error(e?.message) } finally { setImporting(false); setProgress(0) }
+   780→  }
+   781→  const handleExport = async (type: string) => {
+   782→    try {
+   783→      if (type === 'csv') { const r = await apiFetch<any>('/api/export?format=csv'); const blob = new Blob([r], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'attendance.csv'; a.click(); URL.revokeObjectURL(url) }
+   784→      else if (type === 'pdf') { toast.info('PDF export initiated') }
+   785→      else if (type === 'excel') { toast.info('Excel export initiated') }
+   786→      toast.success('Export started')
+   787→    } catch (e: any) { toast.error(e?.message) }
+   788→  }
+   789→  const downloadTemplate = () => { toast.info('Template download started') }
+   790→  return (
+   791→    <div className="space-y-6"><div><h1 className="text-2xl font-bold tracking-tight">Import / Export</h1><p className="text-sm text-muted-foreground mt-1">Bulk data operations</p></div>
+   792→      <div className="grid md:grid-cols-2 gap-6">
+   793→        <Card><CardHeader><CardTitle className="text-base flex items-center gap-2"><FileUp className="h-5 w-5 text-primary" />Import Data</CardTitle><CardDescription>Import attendance data from Excel/CSV</CardDescription></CardHeader><CardContent className="space-y-4">
+   794→          <div className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-primary/50 transition-colors">
+   795→            <Upload className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+   796→            <p className="text-sm font-medium">Drop your file here or</p>
+   797→            <label className="inline-block mt-2 cursor-pointer"><span className="text-sm text-primary hover:underline">Browse files</span><input type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={e => setFile(e.target.files?.[0] || null)} /></label>
+   798→            {file && <p className="text-xs text-muted-foreground mt-2">{file.name}</p>}
+   799→          </div>
+   800→          <Button className="w-full" onClick={downloadTemplate} variant="outline"><Download className="h-4 w-4 mr-2" />Download Template</Button>
+   801→          {importing && <div className="space-y-2"><Progress value={progress} /><p className="text-xs text-center text-muted-foreground">{progress}% complete</p></div>}
+   802→          <Button className="w-full" onClick={handleImport} disabled={!file || importing}>{importing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="h-4 w-4 mr-2" />}{importing ? 'Importing...' : 'Import Data'}</Button>
+   803→        </CardContent></Card>
+   804→        <Card><CardHeader><CardTitle className="text-base flex items-center gap-2"><FileDown className="h-5 w-5 text-primary" />Export Data</CardTitle><CardDescription>Download attendance data in various formats</CardDescription></CardHeader><CardContent className="space-y-3">
+   805→          {[{ t: 'CSV Export', d: 'Export all attendance as CSV spreadsheet', f: 'csv', i: FileSpreadsheet }, { t: 'Excel Export', d: 'Export as Excel workbook with formatting', f: 'excel', i: FileSpreadsheet }, { t: 'PDF Report', d: 'Generate a formatted PDF report', f: 'pdf', i: FileDown }].map(x => (
+   806→            <button key={x.f} onClick={() => handleExport(x.f)} className="flex items-center gap-4 w-full p-4 rounded-xl border border-border hover:border-primary/50 hover:bg-accent/50 transition-all text-left">
+   807→              <div className="rounded-lg bg-primary/10 p-2.5"><x.i className="h-5 w-5 text-primary" /></div>
+   808→              <div><p className="text-sm font-medium">{x.t}</p><p className="text-xs text-muted-foreground">{x.d}</p></div>
+   809→            </button>
+   810→          ))}
+   811→        </CardContent></Card>
+   812→      </div>
+   813→    </div>
+   814→  )
+   815→}
+   816→
+   817→// ═════════════════════════════════════════════════════════
+   818→// RECYCLE BIN
+   819→// ═════════════════════════════════════════════════════════
+   820→function RecyclePage() {
+   821→  const [items, setItems] = useState<any[]>([])
+   822→  const [loading, setLoading] = useState(true)
+   823→  const load = useCallback(async () => { setLoading(true); try { const r = await apiFetch<any>('/api/recycle'); setItems(r.items || []) } catch {} finally { setLoading(false) } }, [])
+   824→  useEffect(() => { load() }, [load])
+   825→  const restore = async (id: string) => { try { await apiFetch(`/api/recycle/${id}`, { method: 'POST' }); toast.success('Restored'); load() } catch (e: any) { toast.error(e?.message) } }
+   826→  const permDel = async (id: string) => { try { await apiFetch(`/api/recycle/${id}`, { method: 'DELETE' }); toast.success('Permanently deleted'); load() } catch (e: any) { toast.error(e?.message) } }
+   827→  return (
+   828→    <div className="space-y-4"><div><h1 className="text-2xl font-bold tracking-tight">Recycle Bin</h1><p className="text-sm text-muted-foreground mt-0.5">{items.length} deleted items</p></div>
+   829→      <Card><CardContent className="p-0">
+   830→        {loading ? <div className="p-4 space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-12" />)}</div> : items.length === 0 ? <div className="flex flex-col items-center py-12 text-muted-foreground"><RotateCcw className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">Recycle bin is empty</p></div> : (
+   831→          <Table><TableHeader><TableRow><TableHead className="text-xs">Name</TableHead><TableHead className="text-xs">Type</TableHead><TableHead className="text-xs">Deleted</TableHead><TableHead className="text-xs w-28">Actions</TableHead></TableRow></TableHeader><TableBody>{items.map((item: any) => <TableRow key={item.id}><TableCell className="font-medium text-sm">{item.name}</TableCell><TableCell className="text-sm text-muted-foreground">{item.type || 'Member'}</TableCell><TableCell className="text-sm text-muted-foreground">{item.deletedAt ? relT(item.deletedAt) : ''}</TableCell><TableCell><div className="flex gap-1"><Button size="sm" variant="outline" className="h-7" onClick={() => restore(item.id)}><RefreshCw className="h-3 w-3 mr-1" />Restore</Button><Button size="sm" variant="outline" className="h-7 text-destructive" onClick={() => permDel(item.id)}><Trash2 className="h-3 w-3 mr-1" />Delete</Button></div></TableCell></TableRow>)}</TableBody></Table>)}
+   832→      </CardContent></Card>
+   833→    </div>
+   834→  )
+   835→}
+   836→
+   837→// ═════════════════════════════════════════════════════════
+   838→// AUDIT LOGS
+   839→// ═════════════════════════════════════════════════════════
+   840→function AuditPage() {
+   841→  const [logs, setLogs] = useState<AuditLog[]>([])
+   842→  const [loading, setLoading] = useState(true)
+   843→  const [actionFilter, setActionFilter] = useState('all')
+   844→  const load = useCallback(async () => { setLoading(true); try { const r = await apiFetch<{ logs: AuditLog[] }>('/api/audit'); setLogs(r.logs || []) } catch {} finally { setLoading(false) } }, [])
+   845→  useEffect(() => { load() }, [load])
+   846→  const filtered = actionFilter === 'all' ? logs : logs.filter(l => l.action.toLowerCase().includes(actionFilter.toLowerCase()))
+   847→  return (
+   848→    <div className="space-y-4">
+   849→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   850→        <div><h1 className="text-2xl font-bold tracking-tight">Audit Logs</h1><p className="text-sm text-muted-foreground mt-0.5">{logs.length} entries</p></div>
+   851→        <div className="flex items-center gap-2"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Filter actions..." value={actionFilter} onChange={e => setActionFilter(e.target.value)} className="pl-9 w-56" /></div><Button size="icon" variant="outline" onClick={load}><RefreshCw className="h-4 w-4" /></Button></div>
+   852→      </div>
+   853→      <Card><CardContent className="p-0">
+   854→        {loading ? <div className="p-4 space-y-3">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12" />)}</div> : filtered.length === 0 ? <div className="flex flex-col items-center py-12 text-muted-foreground"><History className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No audit logs</p></div> : (
+   855→          <div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead className="text-xs">Timestamp</TableHead><TableHead className="text-xs">Actor</TableHead><TableHead className="text-xs">Action</TableHead><TableHead className="text-xs">Details</TableHead></TableRow></TableHeader><TableBody>{filtered.slice(0, 50).map(l => <TableRow key={l.id}><TableCell className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">{new Date(l.createdAt).toLocaleString()}</TableCell><TableCell className="text-sm font-medium">{l.user?.name || 'System'}</TableCell><TableCell><Badge variant="secondary" className="text-xs font-mono">{l.action}</Badge></TableCell><TableCell className="text-sm text-muted-foreground max-w-xs truncate">{l.details}</TableCell></TableRow>)}</TableBody></Table></div>)}
+   856→      </CardContent></Card>
+   857→    </div>
+   858→  )
+   859→}
+   860→
+   861→// ═════════════════════════════════════════════════════════
+   862→// GATE & HOME
+   863→// ═════════════════════════════════════════════════════════
+   864→function Gate() {
+   865→  const { user, loading } = useAuth()
+   866→  if (loading) return (
+   867→    <div className="min-h-screen flex items-center justify-center bg-background mesh-bg">
+   868→      <div className="flex flex-col items-center gap-3 text-muted-foreground"><Loader2 className="h-7 w-7 animate-spin text-primary" /><p className="text-sm">Loading GS3D Attendance…</p></div>
+   869→    </div>
+   870→  )
+   871→  if (!user) return <LoginView />
+   872→  return <MainApp />
+   873→}
+   874→
+   875→function MainApp() {
+   876→  const { user } = useAuth()
+   877→  const isAdmin = user?.role === 'ADMIN'
+   878→  const nav = isAdmin ? ADM_NAV : EMP_NAV
+   879→  const [active, setActive] = useState(isAdmin ? 'overview' : 'checkinout')
+   880→  return (
+   881→    <NavProvider go={setActive} active={active}>
+   882→      <AppShell active={active} onNav={setActive} nav={nav}>
+   883→        {active === 'overview' && isAdmin && <DashboardOverview />}
+   884→        {active === 'checkinout' && <CheckInOutPage />}
+   885→        {active === 'calendar' && <CalendarPage />}
+   886→        {active === 'history' && !isAdmin && <AttRecords />}
+   887→        {active === 'attendance' && isAdmin && <AttRecords admin />}
+   888→        {active === 'reports' && isAdmin && <ReportsPage />}
+   889→        {active === 'members' && isAdmin && <MembersPage />}
+   890→        {active === 'org' && isAdmin && <OrgPage />}
+   891→        {active === 'leaves' && <LeavePage />}
+   892→        {active === 'import' && isAdmin && <ImportExportPage />}
+   893→        {active === 'recycle' && isAdmin && <RecyclePage />}
+   894→        {active === 'audit' && isAdmin && <AuditPage />}
+   895→        {active === 'settings' && isAdmin && <SettingsPage />}
+   896→        {active === 'profile' && <ProfilePage />}
+   897→      </AppShell>
+   898→    </NavProvider>
+   899→  )
+   900→}
+   901→
+   902→export default function Home() {
+   903→  return (
+   904→    <AuthProvider>
+   905→      <Gate />
+   906→    </AuthProvider>
+   907→  )
+   908→}
+   909→

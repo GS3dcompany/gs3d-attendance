@@ -6,7 +6,7 @@ import { audit, clientIp } from '@/lib/audit'
 
 // GET soft-deleted members and attendance (admin recycle bin)
 export const GET = apiHandler(async (req) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const { searchParams } = new URL(req.url)
   const type = searchParams.get('type') || 'all'
   const result: { members?: any[]; attendance?: any[] } = {}
@@ -35,7 +35,7 @@ export const GET = apiHandler(async (req) => {
 
 // Restore a soft-deleted record: { type: 'member'|'attendance', id }
 export const POST = apiHandler(async (req) => {
-  const session = await requireAdmin()
+  const session = await requireAdmin(req)
   const { type, id, action } = await req.json().catch(() => ({}))
   if (action === 'restore') {
     if (type === 'member') {

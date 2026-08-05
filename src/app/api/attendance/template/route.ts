@@ -4,8 +4,8 @@ import { requireAdmin } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 import { buildTemplateWorkbook, workbookToBuffer } from '@/lib/excel'
 
-export const GET = apiHandler(async () => {
-  await requireAdmin()
+export const GET = apiHandler(async (req) => {
+  await requireAdmin(req)
   const users = await db.user.findMany({
     where: { role: 'EMPLOYEE' },
     orderBy: { name: 'asc' },

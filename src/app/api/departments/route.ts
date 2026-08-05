@@ -3,8 +3,8 @@ import { db } from '@/lib/db'
 import { requireUser, requireAdmin, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 
-export const GET = apiHandler(async () => {
-  await requireUser()
+export const GET = apiHandler(async (req) => {
+  await requireUser(req)
   const departments = await db.department.findMany({
     orderBy: { name: 'asc' },
     include: { _count: { select: { members: true } } },
@@ -13,7 +13,7 @@ export const GET = apiHandler(async () => {
 })
 
 export const POST = apiHandler(async (req) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const { name, code, managerId } = await req.json().catch(() => ({}))
   if (!name) throw new HttpError(400, 'Department name is required')
   const exists = await db.department.findUnique({ where: { name } })

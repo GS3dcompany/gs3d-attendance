@@ -7,7 +7,7 @@ import { toDateKey, parseDateKey } from '@/lib/attendance'
 
 // GET /api/reports?month=YYYY-MM  → aggregated analytics for the month
 export const GET = apiHandler(async (req) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const { searchParams } = new URL(req.url)
   const month = searchParams.get('month') || (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` })()
 

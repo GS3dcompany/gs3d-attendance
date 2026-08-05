@@ -7,7 +7,7 @@ import { notify } from '@/lib/notify'
 
 // GET leave balance + requests. Employee sees own; admin can see all.
 export const GET = apiHandler(async (req) => {
-  const session = await requireUser()
+  const session = await requireUser(req)
   const { searchParams } = new URL(req.url)
   const scope = searchParams.get('scope') // 'requests' | 'balance' | 'all'
   const year = new Date().getFullYear()
@@ -31,7 +31,7 @@ export const GET = apiHandler(async (req) => {
 
 // Apply for leave (employee)
 export const POST = apiHandler(async (req) => {
-  const session = await requireUser()
+  const session = await requireUser(req)
   const { type, fromDate, toDate, reason } = await req.json().catch(() => ({}))
   if (!type || !fromDate || !toDate || !reason) throw new HttpError(400, 'All fields are required')
   const valid = ['CASUAL', 'SICK', 'PAID', 'EARNED']

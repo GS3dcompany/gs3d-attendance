@@ -3,14 +3,14 @@ import { db } from '@/lib/db'
 import { requireUser, requireAdmin, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 
-export const GET = apiHandler(async () => {
-  await requireUser()
+export const GET = apiHandler(async (req) => {
+  await requireUser(req)
   const shifts = await db.shift.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { members: true } } } })
   return NextResponse.json({ shifts })
 })
 
 export const POST = apiHandler(async (req) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const { name, startTime, endTime, graceMinutes, halfDayHours, overtimeAfter } = await req.json().catch(() => ({}))
   if (!name || !startTime || !endTime) throw new HttpError(400, 'Name, start and end time are required')
   const exists = await db.shift.findUnique({ where: { name } })

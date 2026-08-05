@@ -5,7 +5,7 @@ import { apiHandler } from '@/lib/api'
 import { parseAttendanceFile, importRows } from '@/lib/excel'
 
 export const POST = apiHandler(async (req) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const formData = await req.formData().catch(() => null)
   if (!formData) throw new HttpError(400, 'Expected multipart form data')
   const file = formData.get('file')

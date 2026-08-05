@@ -6,7 +6,7 @@ import { buildAttendancePdf, type PdfRecord } from '@/lib/pdf'
 
 // GET /api/attendance/export-pdf?month=YYYY-MM
 export const GET = apiHandler(async (req) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const { searchParams } = new URL(req.url)
   const month = searchParams.get('month')
   const where: { date?: { startsWith: string }; deletedAt: null } = { deletedAt: null }

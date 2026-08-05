@@ -3,8 +3,8 @@ import { db } from '@/lib/db'
 import { requireUser, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 
-export const GET = apiHandler(async () => {
-  const s = await requireUser()
+export const GET = apiHandler(async (req) => {
+  const s = await requireUser(req)
   const notifications = await db.notification.findMany({
     where: { userId: s.id },
     orderBy: { createdAt: 'desc' },
@@ -15,7 +15,7 @@ export const GET = apiHandler(async () => {
 })
 
 export const POST = apiHandler(async (req) => {
-  const s = await requireUser()
+  const s = await requireUser(req)
   const { action } = await req.json().catch(() => ({}))
   if (action === 'markAllRead') {
     await db.notification.updateMany({ where: { userId: s.id, read: false }, data: { read: true } })
@@ -31,7 +31,7 @@ export const POST = apiHandler(async (req) => {
 })
 
 export const DELETE = apiHandler(async (req) => {
-  const s = await requireUser()
+  const s = await requireUser(req)
   const { searchParams } = new URL(req.url)
   const id = searchParams.get('id')
   if (id) {

@@ -6,7 +6,7 @@ import { audit, clientIp } from '@/lib/audit'
 
 // Soft delete (move to recycle bin). Permanent purge is via /api/recycle-bin.
 export const DELETE = apiHandler(async (req, { params }) => {
-  const session = await requireAdmin()
+  const session = await requireAdmin(req)
   const { id } = await params
   const record = await db.attendance.findUnique({ where: { id } })
   if (!record) throw new HttpError(404, 'Attendance record not found')

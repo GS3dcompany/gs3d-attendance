@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 
 export const GET = apiHandler(async (req) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const { searchParams } = new URL(req.url)
   const limit = Math.min(Number(searchParams.get('limit') || 100), 500)
   const action = searchParams.get('action')

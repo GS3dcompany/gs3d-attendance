@@ -3,8 +3,8 @@ import { requireAdmin } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 import { buildEmployeeTemplateWorkbook, workbookToBuffer } from '@/lib/excel'
 
-export const GET = apiHandler(async () => {
-  await requireAdmin()
+export const GET = apiHandler(async (req) => {
+  await requireAdmin(req)
   const wb = buildEmployeeTemplateWorkbook()
   const buf = workbookToBuffer(wb)
   return new NextResponse(buf, {

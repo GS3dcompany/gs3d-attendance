@@ -5,7 +5,7 @@ import { apiHandler } from '@/lib/api'
 import { buildCSV } from '@/lib/excel'
 
 export const GET = apiHandler(async (req) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const { searchParams } = new URL(req.url)
   const month = searchParams.get('month')
   const where: { date?: { startsWith: string }; deletedAt: null } = { deletedAt: null }

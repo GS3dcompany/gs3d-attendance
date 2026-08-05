@@ -8,7 +8,7 @@ import { notify } from '@/lib/notify'
 
 // Employee registers/updates their own face reference
 export const POST = apiHandler(async (req) => {
-  const session = await requireUser()
+  const session = await requireUser(req)
   const { selfie } = await req.json().catch(() => ({}))
   if (!selfie || typeof selfie !== 'string' || !selfie.startsWith('data:image/')) {
     throw new HttpError(400, 'A valid selfie is required')
@@ -33,8 +33,8 @@ export const POST = apiHandler(async (req) => {
   return NextResponse.json({ ok: true })
 })
 
-export const GET = apiHandler(async () => {
-  const session = await requireUser()
+export const GET = apiHandler(async (req) => {
+  const session = await requireUser(req)
   const user = await db.user.findUnique({ where: { id: session.id }, select: { registrationSelfie: true, faceRegisteredAt: true, faceDescriptor: true } })
   return NextResponse.json({
     registered: !!user?.registrationSelfie,

@@ -3,14 +3,14 @@ import { db } from '@/lib/db'
 import { requireUser, requireAdmin, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 
-export const GET = apiHandler(async () => {
-  await requireUser()
+export const GET = apiHandler(async (req) => {
+  await requireUser(req)
   const items = await db.designation.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { members: true } } } })
   return NextResponse.json({ designations: items })
 })
 
 export const POST = apiHandler(async (req) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const { name } = await req.json().catch(() => ({}))
   if (!name) throw new HttpError(400, 'Designation name is required')
   const exists = await db.designation.findUnique({ where: { name } })

@@ -6,7 +6,7 @@ import { parseEmployeeFile, importEmployees } from '@/lib/excel'
 import { audit, clientIp } from '@/lib/audit'
 
 export const POST = apiHandler(async (req) => {
-  const session = await requireAdmin()
+  const session = await requireAdmin(req)
   const formData = await req.formData().catch(() => null)
   if (!formData) throw new HttpError(400, 'Expected multipart form data')
   const file = formData.get('file')

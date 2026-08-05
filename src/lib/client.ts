@@ -1,6 +1,5 @@
 // Client-side fetch wrapper that sends credentials and parses JSON.
-// On 401, dispatches a global "auth:expired" event so the AuthProvider
-// can re-validate the session and redirect to login if needed.
+// Supports dual auth: cookies (default) + bearer token fallback (for iframe/sandboxed envs).
 
 export class ApiError extends Error {
   status: number
@@ -10,20 +9,46 @@ export class ApiError extends Error {
   }
 }
 
+// In-memory token store (survives across renders, cleared on page reload/logout)
+let _token: string | null = null
+let _tokenSource: 'bearer' | 'cookie' | null = null
+
+export function setAuthToken(token: string) {
+  _token = token
+  _tokenSource = 'bearer'
+}
+
+export function clearAuthToken() {
+  _token = null
+  _tokenSource = null
+}
+
+export function getAuthToken(): string | null {
+  return _token
+}
+
 export async function apiFetch<T = any>(
   url: string,
   options?: RequestInit
 ): Promise<T> {
+  const headers = new Headers(options?.headers)
+
+  // If we have a bearer token, always include it as a reliable fallback
+  if (_token) {
+    headers.set('Authorization', `Bearer ${_token}`)
+  }
+
+  // Set Content-Type for JSON bodies
+  if (options?.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+
   const res = await fetch(url, {
     ...options,
     credentials: 'same-origin',
-    headers: {
-      ...(options?.body && !(options.body instanceof FormData)
-        ? { 'Content-Type': 'application/json' }
-        : {}),
-      ...options?.headers,
-    },
+    headers,
   })
+
   const text = await res.text()
   let data: any = null
   if (text) {

@@ -24,8 +24,8 @@ export const POST = apiHandler(async (req) => {
     employeeId: user.employeeId, departmentId: user.departmentId,
     department: user.department?.name ?? null, designation: user.designation?.name ?? null, shiftId: user.shiftId,
   }
-  await createSession(su, !!remember)
+  const token = await createSession(su, !!remember)
   await db.user.update({ where: { id: user.id }, data: { lastActiveAt: new Date() } })
   await audit('LOGIN', { actorId: user.id, actorName: user.name, ip: clientIp(req) }, `Role: ${user.role}`)
-  return NextResponse.json({ user: su })
+  return NextResponse.json({ user: su, token })
 })

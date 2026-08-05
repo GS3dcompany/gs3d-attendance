@@ -5,7 +5,7 @@ import { apiHandler } from '@/lib/api'
 import { audit, clientIp } from '@/lib/audit'
 
 export const POST = apiHandler(async (req, { params }) => {
-  const session = await requireAdmin()
+  const session = await requireAdmin(req)
   const { id } = await params
   const { newPassword } = await req.json().catch(() => ({}))
   if (!newPassword || newPassword.length < 6) throw new HttpError(400, 'Password must be at least 6 characters')

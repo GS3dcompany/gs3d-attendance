@@ -6,7 +6,7 @@ import { apiHandler } from '@/lib/api'
 // GET /api/attendance?month=YYYY-MM&userId=ID
 // Employees can only see their own. Admins can see anyone's or all.
 export const GET = apiHandler(async (req) => {
-  const session = await requireUser()
+  const session = await requireUser(req)
   const { searchParams } = new URL(req.url)
   const month = searchParams.get('month')
   const userId = searchParams.get('userId')

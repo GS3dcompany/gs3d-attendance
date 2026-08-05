@@ -4,7 +4,7 @@ import { requireAdmin, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 
 export const PATCH = apiHandler(async (req, { params }) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const { id } = await params
   const { name, code, active, managerId } = await req.json().catch(() => ({}))
   const dept = await db.department.findUnique({ where: { id } })
@@ -14,7 +14,7 @@ export const PATCH = apiHandler(async (req, { params }) => {
 })
 
 export const DELETE = apiHandler(async (_req, { params }) => {
-  await requireAdmin()
+  await requireAdmin(req)
   const { id } = await params
   const count = await db.user.count({ where: { departmentId: id } })
   if (count > 0) throw new HttpError(400, `Cannot delete: ${count} member(s) are assigned to this department`)

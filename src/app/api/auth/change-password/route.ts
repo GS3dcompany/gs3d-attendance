@@ -5,7 +5,7 @@ import { apiHandler } from '@/lib/api'
 import { audit, clientIp } from '@/lib/audit'
 
 export const POST = apiHandler(async (req) => {
-  const s = await requireUser()
+  const s = await requireUser(req)
   const { currentPassword, newPassword } = await req.json().catch(() => ({}))
   if (!currentPassword || !newPassword) throw new HttpError(400, 'Current and new password are required')
   if (newPassword.length < 6) throw new HttpError(400, 'New password must be at least 6 characters')
