@@ -616,3 +616,35 @@ Stage Summary:
 - 18 new files in src/components/pages/
 - Server compiles and runs stably (HTTP 200)
 - No functionality changes — all features preserved
+
+---
+Task ID: 16
+Agent: main (Z.ai Code)
+Task: Add salary/project rate fields for employees and freelancers
+
+Work Log:
+- User reported: cannot set hourly charges or project charges for freelancers, or salary for employees
+- Root cause: Member type missing salaryType/baseSalary/projectRate fields
+- Added `projectRate Float? @default(0)` to Prisma User model
+- Updated salaryType to support MONTHLY | HOURLY | PROJECT
+- Updated /api/members GET to return salaryType, baseSalary, projectRate
+- Updated /api/members POST to accept and store salaryType, baseSalary, projectRate
+- Updated /api/members/[id] PATCH to accept salaryType, baseSalary, projectRate
+- Updated /api/payroll/generate to handle PROJECT type (flat pay per project)
+- Updated /api/payroll GET to include projectRate in response
+- Updated Member interface in shared.ts with salaryType, baseSalary, projectRate
+- Completely rewrote MembersPage.tsx with:
+  - Visual salary card on member cards showing rate type (Monthly/Hourly/Per Project) with icons
+  - New MemberDialog with 3-option visual selector (Monthly/Hourly/Per Project)
+  - PROJECT type only available for FREELANCER role (disabled for employees)
+  - Auto-switches salary type when role changes (Freelancer → Hourly, Employee → Monthly)
+  - Live pay summary preview in dialog
+  - ₹ currency prefix on all amount inputs
+- Server verified stable after changes
+
+Stage Summary:
+- 3 salary types: MONTHLY (employees), HOURLY (freelancers/employees), PROJECT (freelancers only)
+- projectRate field added for per-project flat charges
+- Member cards now show salary info visually
+- Dialog adapts UI based on selected role
+- Payroll generation handles all 3 types

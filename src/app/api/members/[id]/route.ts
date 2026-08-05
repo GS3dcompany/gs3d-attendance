@@ -49,8 +49,9 @@ export const PATCH = apiHandler(async (req, { params }) => {
     ...(newRole ? { role: newRole } : {}),
     ...(typeof body.managerId === 'string' ? { managerId: body.managerId || null } : {}),
     ...(typeof body.employeeId === 'string' ? { employeeId: body.employeeId || null } : {}),
-    ...(['MONTHLY', 'HOURLY'].includes(body.salaryType) ? { salaryType: body.salaryType } : {}),
+    ...(['MONTHLY', 'HOURLY', 'PROJECT'].includes(body.salaryType) ? { salaryType: body.salaryType } : {}),
     ...(typeof body.baseSalary === 'number' && body.baseSalary >= 0 ? { baseSalary: body.baseSalary } : {}),
+    ...(typeof body.projectRate === 'number' && body.projectRate >= 0 ? { projectRate: body.projectRate } : {}),
   }})
   await audit('MEMBER_UPDATE', { actorId: session.id, actorName: session.name, ip: clientIp(req) }, `${user.name}`, 'USER', id)
   return NextResponse.json({ ok: true })

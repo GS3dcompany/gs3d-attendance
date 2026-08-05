@@ -18,7 +18,7 @@ export const GET = apiHandler(async (req) => {
           name: true, email: true, role: true, employeeId: true,
           department: { select: { name: true } },
           designation: { select: { name: true } },
-          salaryType: true, baseSalary: true,
+          salaryType: true, baseSalary: true, projectRate: true,
         },
       },
     },
@@ -34,6 +34,7 @@ export const GET = apiHandler(async (req) => {
     designation: r.user.designation?.name ?? null,
     salaryType: r.user.salaryType,
     baseSalary: r.user.baseSalary,
+    projectRate: r.user.projectRate,
     user: undefined,
   }))
 

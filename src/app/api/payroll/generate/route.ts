@@ -49,7 +49,7 @@ export const POST = apiHandler(async (req) => {
     where: { deletedAt: null, active: true },
     select: {
       id: true, name: true, email: true, role: true, employeeId: true,
-      salaryType: true, baseSalary: true,
+      salaryType: true, baseSalary: true, projectRate: true,
       department: { select: { name: true } },
     },
   })
@@ -58,6 +58,30 @@ export const POST = apiHandler(async (req) => {
   const fullDayHours = cfg.fullDayHours || 8
 
   for (const user of users) {
+    if (user.salaryType === 'PROJECT') {
+      // Project-based: use projectRate as flat pay
+      const pr = (user as any).projectRate || 0
+      if (pr <= 0) continue
+      await db.payrollRecord.upsert({
+        where: { userId_month: { userId: user.id, month } },
+        create: {
+          userId: user.id, month,
+          workingDays, presentDays, absentDays: 0, leaveDays, holidayDays: holidayCount,
+          totalWorkHours, overtimeHours: totalOvertimeHours, lateCount,
+          basePay: pr, leaveDeduction: 0, absentDeduction: 0, overtimePay: 0, bonus: 0, netPay: pr,
+          hourlyRate: 0, totalHours: totalWorkHours, totalPay: pr,
+        },
+        update: {
+          workingDays, presentDays, absentDays: 0, leaveDays, holidayDays: holidayCount,
+          totalWorkHours, overtimeHours: totalOvertimeHours, lateCount,
+          basePay: pr, leaveDeduction: 0, absentDeduction: 0, overtimePay: 0, netPay: pr,
+          totalHours: totalWorkHours, totalPay: pr,
+          status: 'DRAFT', paidAt: null,
+        },
+      })
+      results.push({ userId: user.id, name: user.name, role: user.role, totalPay: pr })
+      continue
+    }
     if (!user.baseSalary || user.baseSalary <= 0) continue // skip members with no salary set
 
     // Get attendance records for this month

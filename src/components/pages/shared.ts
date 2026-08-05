@@ -10,7 +10,7 @@ export interface Hol { id: string; name: string; date: string; recurring: boolea
 export interface LeaveReq { id: string; userId: string; type: string; status: string; fromDate: string; toDate: string; reason: string; createdAt: string; user?: { id: string; name: string; department?: string } }
 export interface LeaveBal { type: string; total: number; used: number; remaining: number }
 export interface AuditLog { id: string; userId: string; action: string; details: string; createdAt: string; user?: { name: string } }
-export interface Member { id: string; name: string; email: string; role: string; active: boolean; employeeId: string | null; departmentId: string | null; designation: string | null; department: string | null; shiftId: string | null; faceRegistered: boolean; lastActiveAt: string | null }
+export interface Member { id: string; name: string; email: string; role: string; active: boolean; employeeId: string | null; departmentId: string | null; designation: string | null; department: string | null; shiftId: string | null; faceRegistered: boolean; lastActiveAt: string | null; salaryType: string | null; baseSalary: number | null; projectRate: number | null }
 
 // ─── Helpers ─────────────────────────────────────────────
 export const fmt = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })

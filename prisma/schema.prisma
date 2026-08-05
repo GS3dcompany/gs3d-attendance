@@ -67,8 +67,9 @@ model User {
   shiftId          String?
   shift            Shift?       @relation(fields: [shiftId], references: [id])
   managerId        String? // self-reference by id (no FK to avoid cycles)
-  salaryType       String?      @default("MONTHLY") // MONTHLY | HOURLY
+  salaryType       String?      @default("MONTHLY") // MONTHLY | HOURLY | PROJECT
   baseSalary       Float?      @default(0) // monthly salary or hourly rate
+  projectRate      Float?      @default(0) // per-project fixed charge for freelancers
   joiningDate      String?
   emergencyContact String?
   profilePhoto     String? // base64 data URL
