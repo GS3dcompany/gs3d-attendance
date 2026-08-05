@@ -34,8 +34,9 @@ export async function apiFetch<T = any>(
     }
   }
   if (!res.ok) {
-    if (res.status === 401 && typeof window !== 'undefined') {
-      // Notify the auth provider that the session expired
+    // Only dispatch auth:expired for 401s on non-auth endpoints.
+    // A 401 on /api/auth/login means wrong credentials, not session expiry.
+    if (res.status === 401 && typeof window !== 'undefined' && !url.startsWith('/api/auth/')) {
       window.dispatchEvent(new CustomEvent('auth:expired'))
     }
     const message =

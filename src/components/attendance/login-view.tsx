@@ -41,9 +41,19 @@ export function LoginView() {
     finally { setLoading(false) }
   }
 
-  const quickFill = (role: 'admin' | 'employee') => {
-    if (role === 'admin') { setEmail('admin@gs3dprinting.com'); setPassword('admin123') }
-    else { setEmail('rahul@gs3dprinting.com'); setPassword('employee123') }
+  const quickFill = async (role: 'admin' | 'employee') => {
+    const creds = role === 'admin'
+      ? { email: 'admin@gs3dprinting.com', password: 'admin123' }
+      : { email: 'rahul@gs3dprinting.com', password: 'employee123' }
+    // Fill the visible fields for feedback
+    setEmail(creds.email)
+    setPassword(creds.password)
+    // Login directly with the credentials (don't wait for state update)
+    setError(null)
+    setLoading(true)
+    try { await login(creds.email, creds.password, remember) }
+    catch (err: any) { setError(err?.message || 'Login failed') }
+    finally { setLoading(false) }
   }
 
   const requestReset = async (e: React.FormEvent) => {

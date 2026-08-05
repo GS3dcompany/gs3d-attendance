@@ -32,6 +32,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const logoutRef = useRef<() => Promise<void>>()
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Track the most recent login timestamp so we can ignore stale 401s
+  // that were triggered by requests issued BEFORE the user logged in.
+  const loginAtRef = useRef<number>(0)
+  // Debounce auth:expired re-checks so a burst of 401s only triggers one /me call
+  const expiredDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Track current user state for the event listener (avoids stale closure)
+  const userRef = useRef<CurrentUser | null>(null)
+  // Keep userRef in sync
+  useEffect(() => { userRef.current = user }, [user])
 
   const refresh = useCallback(async () => {
     try {
@@ -46,26 +55,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { refresh() }, [refresh])
 
-  // Listen for global auth:expired events (dispatched by apiFetch on 401)
+  // Listen for global auth:expired events (dispatched by apiFetch on 401).
+  // Instead of blindly logging out, re-verify with the server. This prevents
+  // a race condition where a stale 401 (from a request issued before login)
+  // arrives just after login and logs the user out.
   useEffect(() => {
     const onExpired = () => {
-      setUser(null)
-      setLoading(false)
+      // If the user just logged in very recently (within 5s), ignore stale 401s
+      // that were triggered by requests issued BEFORE the user logged in.
+      if (loginAtRef.current && Date.now() - loginAtRef.current < 5000) {
+        return
+      }
+      // If the user is already logged out (on login page), don't bother
+      // re-verifying — there's nothing to expire.
+      if (!userRef.current) {
+        setLoading(false)
+        return
+      }
+      // Debounce: if multiple 401s arrive in quick succession, only re-verify once
+      if (expiredDebounceRef.current) clearTimeout(expiredDebounceRef.current)
+      expiredDebounceRef.current = setTimeout(() => {
+        refresh()
+      }, 300)
     }
     window.addEventListener('auth:expired', onExpired)
-    return () => window.removeEventListener('auth:expired', onExpired)
-  }, [])
+    return () => {
+      window.removeEventListener('auth:expired', onExpired)
+      if (expiredDebounceRef.current) clearTimeout(expiredDebounceRef.current)
+    }
+  }, [refresh])
 
   const login = useCallback(async (email: string, password: string, remember = false) => {
     const { user } = await apiFetch<{ user: CurrentUser }>('/api/auth/login', {
       method: 'POST', body: JSON.stringify({ email, password, remember }),
     })
+    // Record login timestamp so stale 401s in the next 5s are ignored
+    loginAtRef.current = Date.now()
     setUser(user)
     return user
   }, [])
 
   const logout = useCallback(async () => {
     try { await apiFetch('/api/auth/logout', { method: 'POST' }) } catch {}
+    loginAtRef.current = 0
     setUser(null)
   }, [])
   logoutRef.current = logout

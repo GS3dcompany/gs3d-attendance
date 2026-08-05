@@ -169,3 +169,19 @@ Work Log:
 
 Stage Summary:
 - Production-ready. Zero rendering issues, zero auth bugs, clean console, successful production build (34 pages), smooth mobile/tablet/desktop UI, dark/light mode working. All 16 API endpoints 200. All 18 nav tabs error-free. App is stable and deployment-ready.
+
+---
+Task ID: I (Login Bug Fix — Race Condition)
+Agent: main (Z.ai Code)
+Task: Fix "demo login won't work" — race condition where stale 401 responses log users out immediately after login
+
+Work Log:
+- Root cause: When the server restarts (e.g., after a build), old session cookies become invalid. Pending API requests from the previous session return 401. Each 401 dispatched a global "auth:expired" event. The auth:expired handler unconditionally set user=null. If a stale 401 arrived just after login (within the same event loop), it logged the user out immediately — making login appear to "not work".
+- Fix 1 (auth-context.ts): auth:expired handler now (a) ignores 401s that arrive within 5s of login (loginAtRef timestamp), (b) skips re-verification when user is already null (on login page), (c) debounces multiple 401s to a single /api/auth/me re-check instead of blindly logging out.
+- Fix 2 (client.ts): apiFetch no longer dispatches auth:expired for /api/auth/* endpoints — a 401 on login means wrong credentials, not session expiry.
+- Fix 3 (login-view.tsx): Demo buttons (Admin/Employee) now auto-login with one click instead of just filling fields — eliminates the two-step "click demo, then click sign in" flow that could fail if state updates hadn't propagated.
+- Fix 4 (auth-context.ts): Added userRef to track current user state for the event listener, avoiding stale closure issues.
+- Verified: Admin demo → one click → logged in (all 200s). Employee demo → one click → logged in (all 200s). Logout → zero 401 spam. Login API → 200 with session cookie. /api/auth/me → 200 with user. Production build → SUCCESS (34/34 pages). Lint → 0 errors.
+
+Stage Summary:
+- Login race condition fixed. Demo login now works with a single click. No more stale-401 logout. Server running on port 3000.
