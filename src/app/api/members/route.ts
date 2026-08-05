@@ -47,16 +47,18 @@ export const POST = apiHandler(async (req) => {
   const user = await db.user.create({
     data: {
       name, email: email.toLowerCase().trim(), password: await hashPassword(password),
-      role: role === 'ADMIN' ? 'ADMIN' : 'EMPLOYEE', employeeId: employeeId || null,
+      role: ['ADMIN', 'EMPLOYEE', 'MANAGER', 'FREELANCER'].includes(role) ? role : 'EMPLOYEE', employeeId: employeeId || null,
       departmentId: departmentId || null, designationId: designationId || null, shiftId: shiftId || null,
       phone: phone || null, joiningDate: joiningDate || null, emergencyContact: emergencyContact || null,
       managerId: managerId || null, passwordChangedAt: new Date(),
     },
     include: { department: true, designation: true },
   })
-  // Leave balance for current year
-  const year = new Date().getFullYear()
-  await db.leaveBalance.create({ data: { userId: user.id, year, casual: 12, sick: 12, paid: 15, earned: 0 } }).catch(() => {})
+  // Leave balance for current year (skip for freelancers)
+  if (user.role !== 'FREELANCER') {
+    const year = new Date().getFullYear()
+    await db.leaveBalance.create({ data: { userId: user.id, year, casual: 12, sick: 12, paid: 15, earned: 0 } }).catch(() => {})
+  }
   await audit('MEMBER_CREATE', { actorId: session.id, actorName: session.name, ip: clientIp(req) }, `${name} (${email})`, 'USER', user.id)
   // Flatten the response to match GET format
   const flat = {

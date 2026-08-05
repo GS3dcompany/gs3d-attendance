@@ -63,6 +63,12 @@ const EMP_NAV: NavItem[] = [
   { id: 'leaves', label: 'My Leaves', icon: Plane },
   { id: 'profile', label: 'Profile', icon: UserCircle },
 ]
+const FL_NAV: NavItem[] = [
+  { id: 'checkinout', label: 'Check In / Out', icon: Camera },
+  { id: 'calendar', label: 'Calendar', icon: CalendarDays },
+  { id: 'history', label: 'My Attendance', icon: ClipboardList },
+  { id: 'profile', label: 'Profile', icon: UserCircle },
+]
 const ADM_NAV: NavItem[] = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'checkinout', label: 'Check In/Out', icon: Camera },
@@ -171,7 +177,7 @@ function AppShell({ active, onNav, nav, children }: { active: string; onNav: (id
           <div className="flex items-center gap-1">
             <NotificationBell /><ThemeToggle />
             <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="ghost" className="h-9 px-2 gap-2"><Avatar className="h-7 w-7"><AvatarFallback className="bg-primary/15 text-primary text-xs font-semibold">{user ? ini(user.name) : '?'}</AvatarFallback></Avatar><span className="hidden sm:flex flex-col items-start leading-tight"><span className="text-sm font-medium max-w-[120px] truncate">{user?.name}</span><span className="text-[10px] text-muted-foreground">{user?.department || user?.email}</span></span><Badge variant="secondary" className={`hidden sm:inline-flex ${user?.role === 'ADMIN' ? 'bg-primary/15 text-primary border-primary/20' : ''}`}>{user?.role === 'ADMIN' ? 'Admin' : 'Employee'}</Badge><ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /></Button></DropdownMenuTrigger>
+              <DropdownMenuTrigger asChild><Button variant="ghost" className="h-9 px-2 gap-2"><Avatar className="h-7 w-7"><AvatarFallback className="bg-primary/15 text-primary text-xs font-semibold">{user ? ini(user.name) : '?'}</AvatarFallback></Avatar><span className="hidden sm:flex flex-col items-start leading-tight"><span className="text-sm font-medium max-w-[120px] truncate">{user?.name}</span><span className="text-[10px] text-muted-foreground">{user?.department || user?.email}</span></span><Badge variant="secondary" className={`hidden sm:inline-flex ${user?.role === 'ADMIN' ? 'bg-primary/15 text-primary border-primary/20' : user?.role === 'FREELANCER' ? 'bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/20' : ''}`}>{user?.role === 'ADMIN' ? 'Admin' : user?.role === 'FREELANCER' ? 'Freelancer' : user?.role === 'MANAGER' ? 'Manager' : 'Employee'}</Badge><ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel><span>{user?.name}</span><span className="text-xs font-normal text-muted-foreground block">{user?.email}</span></DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -499,7 +505,7 @@ function MembersPage() {
               </DropdownMenuContent></DropdownMenu>
             </div>
             <div className="flex flex-wrap gap-1.5 mt-3">
-              <Badge variant="outline" className="text-xs">{m.role}</Badge>
+              <Badge variant="outline" className={`text-xs ${m.role === 'FREELANCER' ? 'bg-violet-500/10 text-violet-600 dark:text-violet-400' : m.role === 'ADMIN' ? 'bg-primary/10 text-primary' : ''}`}>{m.role === 'FREELANCER' ? 'Freelancer' : m.role}</Badge>
               {m.department && <Badge variant="secondary" className="text-xs">{m.department}</Badge>}
               {m.designation && <Badge variant="secondary" className="text-xs">{m.designation}</Badge>}
               {!m.active && <Badge variant="outline" className="text-xs bg-red-500/10 text-red-600 dark:text-red-400">Inactive</Badge>}
@@ -532,7 +538,7 @@ function MemberDialog({ open, data, onClose, onSave }: { open: boolean; data: an
           <div className="space-y-1.5"><Label>Email</Label><Input type="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} required /></div>
           {!data?.id && <div className="space-y-1.5"><Label>Password</Label><Input type="password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} required minLength={6} /></div>}
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5"><Label>Role</Label><Select value={f.role} onValueChange={v => setF({ ...f, role: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ADMIN">Admin</SelectItem><SelectItem value="EMPLOYEE">Employee</SelectItem><SelectItem value="MANAGER">Manager</SelectItem></SelectContent></Select></div>
+            <div className="space-y-1.5"><Label>Role</Label><Select value={f.role} onValueChange={v => setF({ ...f, role: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ADMIN">Admin</SelectItem><SelectItem value="EMPLOYEE">Employee</SelectItem><SelectItem value="MANAGER">Manager</SelectItem><SelectItem value="FREELANCER">Freelancer</SelectItem></SelectContent></Select></div>
             <div className="space-y-1.5"><Label>Employee ID</Label><Input value={f.employeeId} onChange={e => setF({ ...f, employeeId: e.target.value })} /></div>
           </div>
           <div className="space-y-1.5"><Label>Department</Label><Select value={f.departmentId} onValueChange={v => setF({ ...f, departmentId: v })}><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger><SelectContent>{depts.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></div>
@@ -753,7 +759,7 @@ function ProfilePage() {
           <h2 className="text-lg font-semibold">{p?.name}</h2>
           <p className="text-sm text-muted-foreground">{p?.email}</p>
           <div className="flex flex-wrap gap-1.5 mt-3 justify-center">
-            <Badge variant="outline" className={p?.role === 'ADMIN' ? 'bg-primary/15 text-primary border-primary/20' : ''}>{p?.role}</Badge>
+            <Badge variant="outline" className={`text-xs ${p?.role === 'ADMIN' ? 'bg-primary/15 text-primary border-primary/20' : p?.role === 'FREELANCER' ? 'bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/20' : ''}`}>{p?.role === 'FREELANCER' ? 'Freelancer' : p?.role}</Badge>
             {p?.department && <Badge variant="secondary">{p.department}</Badge>}
             {p?.designation && <Badge variant="secondary">{p.designation}</Badge>}
           </div>
@@ -914,7 +920,8 @@ function Gate() {
 function MainApp() {
   const { user } = useAuth()
   const isAdmin = user?.role === 'ADMIN'
-  const nav = isAdmin ? ADM_NAV : EMP_NAV
+  const isFreelancer = user?.role === 'FREELANCER'
+  const nav = isAdmin ? ADM_NAV : isFreelancer ? FL_NAV : EMP_NAV
   const [active, setActive] = useState(isAdmin ? 'overview' : 'checkinout')
   return (
     <NavProvider go={setActive} active={active}>
@@ -927,7 +934,7 @@ function MainApp() {
         {active === 'reports' && isAdmin && <ReportsPage />}
         {active === 'members' && isAdmin && <MembersPage />}
         {active === 'org' && isAdmin && <OrgPage />}
-        {active === 'leaves' && <LeavePage />}
+        {active === 'leaves' && !isFreelancer && <LeavePage />}
         {active === 'import' && isAdmin && <ImportExportPage />}
         {active === 'recycle' && isAdmin && <RecyclePage />}
         {active === 'audit' && isAdmin && <AuditPage />}

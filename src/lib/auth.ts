@@ -12,7 +12,7 @@ const EFFECTIVE_SECRET = SESSION_SECRET || 'dev-only-insecure-secret-key'
 const SESSION_TTL = 60 * 120 // 2 hour access window
 const REFRESH_TTL = 60 * 60 * 24 * 30 // 30 days
 
-export type Role = 'ADMIN' | 'EMPLOYEE' | 'MANAGER'
+export type Role = 'ADMIN' | 'EMPLOYEE' | 'MANAGER' | 'FREELANCER'
 
 export interface SessionUser {
   id: string

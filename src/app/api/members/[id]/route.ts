@@ -28,8 +28,8 @@ export const PATCH = apiHandler(async (req, { params }) => {
   const user = await db.user.findUnique({ where: { id } })
   if (!user) throw new HttpError(404, 'Member not found')
 
-  // Whitelist the role field — only ADMIN/EMPLOYEE/MANAGER allowed
-  const newRole = typeof body.role === 'string' && ['ADMIN', 'EMPLOYEE', 'MANAGER'].includes(body.role) ? body.role : undefined
+  // Whitelist the role field — only ADMIN/EMPLOYEE/MANAGER/FREELANCER allowed
+  const newRole = typeof body.role === 'string' && ['ADMIN', 'EMPLOYEE', 'MANAGER', 'FREELANCER'].includes(body.role) ? body.role : undefined
 
   // Last-admin guard: prevent demoting/deactivating the last active admin
   if (user.role === 'ADMIN' && ((newRole && newRole !== 'ADMIN') || (typeof body.active === 'boolean' && !body.active))) {
