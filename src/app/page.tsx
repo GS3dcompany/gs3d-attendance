@@ -20,7 +20,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Progress } from '@/components/ui/progress'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -160,9 +159,16 @@ function LoginView() {
 function AppShell({ active, onNav, nav, children }: { active: string; onNav: (id: string) => void; nav: NavItem[]; children: React.ReactNode }) {
   const { user, logout } = useAuth()
   const [collapsed, setCollapsed] = useState(false)
+  // For mobile: show at most 5 tabs in bottom bar; overflow into "More" menu
+  const maxMobileTabs = 5
+  const mobileNav = nav.slice(0, maxMobileTabs)
+  const moreNav = nav.slice(maxMobileTabs)
+  const isMoreActive = moreNav.some(n => n.id === active)
+
   return (
-    <div className="min-h-screen flex flex-col bg-background mesh-bg">
-      <header className="sticky top-0 z-40 w-full border-b border-border/60 glass">
+    <div className="h-[100dvh] flex flex-col bg-background mesh-bg overflow-hidden">
+      {/* ── Header ── */}
+      <header className="sticky top-0 z-40 w-full border-b border-border/60 glass shrink-0">
         <div className="flex h-14 items-center justify-between gap-3 px-4">
           <LogoLockup height={28} />
           <div className="flex items-center gap-1">
@@ -181,20 +187,56 @@ function AppShell({ active, onNav, nav, children }: { active: string; onNav: (id
           </div>
         </div>
       </header>
-      <div className="flex flex-1">
-        <aside className={`hidden lg:flex flex-col border-r border-border/40 bg-card/50 backdrop-blur-sm transition-all duration-300 ${collapsed ? 'w-16' : 'w-56'}`}>
+
+      {/* ── Body ── */}
+      <div className="flex flex-1 min-h-0">
+        {/* Desktop sidebar */}
+        <aside className={`hidden lg:flex flex-col border-r border-border/40 bg-card/50 backdrop-blur-sm transition-all duration-300 ${collapsed ? 'w-16' : 'w-56'} shrink-0`}>
           <div className="flex-1 py-4 overflow-y-auto scroll-thin">
             <nav className="flex flex-col gap-0.5 px-2">{nav.map(item => { const Ic = item.icon; const a = active === item.id; return (
               <TooltipProvider key={item.id} delayDuration={0}><Tooltip><TooltipTrigger asChild><button onClick={() => onNav(item.id)} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all w-full ${collapsed ? 'justify-center px-2' : ''} ${a ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'}`}><Ic className="h-4.5 w-4.5 shrink-0" />{!collapsed && <span className="truncate">{item.label}</span>}</button></TooltipTrigger>{collapsed && <TooltipContent side="right" className="text-xs">{item.label}</TooltipContent>}</Tooltip></TooltipProvider>) })}</nav>
           </div>
-          <div className="border-t border-border/40 p-2"><button onClick={() => setCollapsed(c => !c)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-muted-foreground hover:bg-accent w-full" style={collapsed ? { justifyContent: 'center' } : {}}>{collapsed ? <ChevronRight className="h-4 w-4" /> : <> <ChevronLeft className="h-4 w-4" />Collapse</>}</button></div>
+          <div className="border-t border-border/40 p-2"><button onClick={() => setCollapsed(c => !c)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-muted-foreground hover:bg-accent w-full" style={collapsed ? { justifyContent: 'center' } : {}}>{collapsed ? <ChevronRight className="h-4 w-4" /> : <><ChevronLeft className="h-4 w-4" />Collapse</>}</button></div>
         </aside>
-        <div className="flex-1 flex flex-col min-w-0">
-          <div className="lg:hidden border-b border-border/40 bg-card/50 backdrop-blur-sm"><ScrollArea className="w-full"><nav className="flex gap-1 px-3 py-2 min-w-max">{nav.map(item => { const Ic = item.icon; const a = active === item.id; return <button key={item.id} onClick={() => onNav(item.id)} className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${a ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent'}`}><Ic className="h-3.5 w-3.5" />{item.label}</button> })}</nav></ScrollArea></div>
-          <main className="flex-1 px-4 py-5 sm:px-6 overflow-auto"><AnimatePresence mode="wait"><motion.div key={active} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18, ease: 'easeOut' }}>{children}</motion.div></AnimatePresence></main>
-        </div>
+
+        {/* Main scrollable content */}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden">
+          <div className="px-4 py-5 sm:px-6 pb-24 lg:pb-6">
+            <AnimatePresence mode="wait"><motion.div key={active} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18, ease: 'easeOut' }}>{children}</motion.div></AnimatePresence>
+          </div>
+        </main>
       </div>
-      <footer className="mt-auto border-t border-border/60 glass"><div className="flex flex-col items-center justify-between gap-1.5 px-4 py-3 text-xs text-muted-foreground sm:flex-row max-w-7xl mx-auto"><p>\u00a9 {new Date().getFullYear()} GS3D Printing \u2014 Enterprise Attendance System</p><p className="flex items-center gap-1.5"><span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />Liveness-verified \u00b7 Secure</p></div></footer>
+
+      {/* ── Mobile Bottom Tab Bar ── */}
+      <nav className="lg:hidden sticky bottom-0 z-40 border-t border-border/60 glass shrink-0 safe-area-bottom">
+        <div className="flex items-center justify-around px-1 py-1">
+          {mobileNav.map(item => { const Ic = item.icon; const a = active === item.id; return (
+            <button key={item.id} onClick={() => onNav(item.id)} className={`flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1.5 min-w-[56px] transition-colors ${a ? 'text-primary' : 'text-muted-foreground active:text-foreground'}`}>
+              <Ic className={`h-5 w-5 ${a ? 'text-primary' : ''}`} />
+              <span className={`text-[10px] leading-tight font-medium truncate max-w-[64px] ${a ? 'text-primary' : ''}`}>{item.label.split(' ')[0]}</span>
+            </button>
+          )})}
+          {/* More menu for overflow items */}
+          {moreNav.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><button className={`flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1.5 min-w-[56px] transition-colors ${isMoreActive ? 'text-primary' : 'text-muted-foreground active:text-foreground'}`}>
+                <MoreVertical className="h-5 w-5" />
+                <span className="text-[10px] leading-tight font-medium">More</span>
+              </button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" side="top" className="w-48 mb-2">
+                {moreNav.map(item => { const Ic = item.icon; const a = active === item.id; return (
+                  <DropdownMenuItem key={item.id} onClick={() => onNav(item.id)} className={a ? 'bg-accent' : ''}><Ic className="h-4 w-4 mr-2" />{item.label}</DropdownMenuItem>
+                )})}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+        {/* Footer text inside bottom bar on mobile */}
+        <div className="text-center py-0.5 text-[9px] text-muted-foreground/60">\u00a9 {new Date().getFullYear()} GS3D Printing \u00b7 Secure</div>
+      </nav>
+
+      {/* ── Desktop Footer (hidden on mobile since bottom bar replaces it) ── */}
+      <footer className="hidden lg:block mt-auto border-t border-border/60 glass shrink-0"><div className="flex items-center justify-between px-6 py-3 text-xs text-muted-foreground max-w-7xl mx-auto"><p>\u00a9 {new Date().getFullYear()} GS3D Printing \u2014 Enterprise Attendance System</p><p className="flex items-center gap-1.5"><span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />Liveness-verified \u00b7 Secure</p></div></footer>
     </div>
   )
 }
