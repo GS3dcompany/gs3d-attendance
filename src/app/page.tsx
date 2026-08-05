@@ -29,7 +29,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Separator } from '@/components/ui/separator'
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, Legend as RLegend, ResponsiveContainer } from 'recharts'
-import { LayoutDashboard, Fingerprint, CalendarDays, ClipboardList, Users, FileSpreadsheet, Building2, RotateCcw, History, Plane, Settings as SettingsIcon, BarChart3, UserCircle, Loader2, LogIn, Eye, EyeOff, ShieldCheck, User, KeyRound, MailCheck, LogOut, ChevronDown, ChevronLeft, ChevronRight, MoreVertical, Plus, Search, Download, Upload, Trash2, Pencil, Clock, Camera, CheckCircle2, XCircle, AlertTriangle, Info, TrendingUp, Minus, CheckCheck, Briefcase, Unlock, Ban, Calendar, RefreshCw, Activity, Timer, UserPlus, X, Check, ArrowUpDown, FileUp, FileDown } from 'lucide-react'
+import { LayoutDashboard, CalendarDays, ClipboardList, Users, FileSpreadsheet, Building2, RotateCcw, History, Plane, Settings as SettingsIcon, BarChart3, UserCircle, Loader2, LogIn, Eye, EyeOff, ShieldCheck, User, KeyRound, MailCheck, LogOut, ChevronDown, ChevronLeft, ChevronRight, MoreVertical, Plus, Search, Download, Upload, Trash2, Pencil, Clock, Camera, CheckCircle2, XCircle, AlertTriangle, Info, TrendingUp, Minus, CheckCheck, Briefcase, Unlock, Ban, Calendar, RefreshCw, Activity, Timer, UserPlus, X, Check, ArrowUpDown, FileUp, FileDown } from 'lucide-react'
 import { toast } from 'sonner'
 
 // ─── Types ───────────────────────────────────────────────
@@ -58,7 +58,7 @@ const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'Au
 const getMS = (d: Date = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 
 const EMP_NAV: NavItem[] = [
-  { id: 'checkinout', label: 'Check In / Out', icon: Fingerprint },
+  { id: 'checkinout', label: 'Check In / Out', icon: Camera },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays },
   { id: 'history', label: 'My Attendance', icon: ClipboardList },
   { id: 'leaves', label: 'My Leaves', icon: Plane },
@@ -66,7 +66,7 @@ const EMP_NAV: NavItem[] = [
 ]
 const ADM_NAV: NavItem[] = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'checkinout', label: 'Check In/Out', icon: Fingerprint },
+  { id: 'checkinout', label: 'Check In/Out', icon: Camera },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays },
   { id: 'attendance', label: 'Attendance Records', icon: ClipboardList },
   { id: 'reports', label: 'Reports', icon: BarChart3 },
@@ -318,7 +318,7 @@ function CheckInOutPage() {
           <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 200 }} className="relative">
             {!rec?.checkOut && rec?.checkIn && <motion.div className="absolute inset-0 rounded-full bg-emerald-500/20" animate={{ scale: [1, 1.15, 1], opacity: [0.5, 0.2, 0.5] }} transition={{ repeat: Infinity, duration: 2 }} style={{ margin: '-12px' }} />}
             <button onClick={() => bDis ? undefined : openCam(!rec ? 'in' : 'out')} disabled={bDis} className={`relative z-10 w-52 h-52 sm:w-64 sm:h-64 rounded-full flex flex-col items-center justify-center gap-3 font-semibold text-lg transition-all ${bDis ? 'bg-muted text-muted-foreground cursor-not-allowed' : !rec ? 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl glow-primary' : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl'}`}>
-              {acting ? <Loader2 className="h-10 w-10 animate-spin" /> : bDis ? <CheckCircle2 className="h-10 w-10" /> : <Fingerprint className="h-10 w-10" />}<span>{acting ? 'Processing...' : bLabel}</span>
+              {acting ? <Loader2 className="h-10 w-10 animate-spin" /> : bDis ? <CheckCircle2 className="h-10 w-10" /> : <Camera className="h-10 w-10" />}<span>{acting ? 'Processing...' : bLabel}</span>
               {!bDis && <span className="text-xs opacity-80 font-normal">Tap for selfie verification</span>}
             </button>
           </motion.div>
