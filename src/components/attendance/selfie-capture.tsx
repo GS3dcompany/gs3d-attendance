@@ -16,7 +16,7 @@ interface Props {
   title: string
   description?: string
   onClose: () => void
-  onCapture: (dataUrl: string) => void
+  onCapture: (dataUrl: string, livenessToken: string) => void
 }
 
 export function SelfieCapture({ open, title, description, onClose, onCapture }: Props) {
@@ -24,6 +24,7 @@ export function SelfieCapture({ open, title, description, onClose, onCapture }: 
   const streamRef = useRef<MediaStream | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [captured, setCaptured] = useState<string | null>(null)
+  const [capturedAt, setCapturedAt] = useState<number>(0)
   const [ready, setReady] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
@@ -38,6 +39,7 @@ export function SelfieCapture({ open, title, description, onClose, onCapture }: 
     setError(null)
     setReady(false)
     setCaptured(null)
+    setCapturedAt(0)
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('Camera API is not supported in this browser.')
@@ -83,6 +85,7 @@ export function SelfieCapture({ open, title, description, onClose, onCapture }: 
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
     const dataUrl = canvas.toDataURL('image/jpeg', 0.7)
     setCaptured(dataUrl)
+    setCapturedAt(Date.now())
     stopStream()
   }
 
@@ -95,7 +98,9 @@ export function SelfieCapture({ open, title, description, onClose, onCapture }: 
     if (!captured) return
     setSubmitting(true)
     try {
-      await onCapture(captured)
+      // Generate liveness token: timestamp-randomHex
+      const token = `${capturedAt}-${crypto.randomUUID?.() || Math.random().toString(36).slice(2)}`
+      await onCapture(captured, token)
     } finally {
       setSubmitting(false)
     }
@@ -105,6 +110,7 @@ export function SelfieCapture({ open, title, description, onClose, onCapture }: 
     if (submitting) return
     stopStream()
     setCaptured(null)
+    setCapturedAt(0)
     setError(null)
     onClose()
   }

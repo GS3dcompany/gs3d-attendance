@@ -263,7 +263,7 @@ function CheckInOutPage() {
     else if (rec?.checkIn && rec?.checkOut) setHrs((new Date(rec.checkOut).getTime() - new Date(rec.checkIn).getTime()) / 3600000)
     else setHrs(0)
   }, [rec])
-  const doAction = async (selfie?: string) => { setActing(true); try { await apiFetch(!rec ? '/api/attendance/check-in' : '/api/attendance/check-out', { method: 'POST', body: JSON.stringify({ selfie }) }); toast.success(!rec ? 'Checked in' : 'Checked out'); load() } catch (e: any) { toast.error(e?.message) } finally { setActing(false) } }
+  const doAction = async (selfie?: string, livenessToken?: string) => { setActing(true); try { const res = await apiFetch<{ record: AttRec; faceVerified?: boolean; autoRegistered?: boolean }>(!rec ? '/api/attendance/check-in' : '/api/attendance/check-out', { method: 'POST', body: JSON.stringify({ selfie, livenessToken }) }); const msg = !rec ? 'Checked in successfully' : 'Checked out successfully'; const desc = res.autoRegistered ? 'Your face was auto-registered for future verifications.' : res.faceVerified ? 'Face verified.' : ''; toast.success(msg, { description: desc || undefined }); load() } catch (e: any) { toast.error(e?.message || 'Attendance action failed', { description: 'Please try again.' }) } finally { setActing(false) } }
   const openCam = (a: 'in' | 'out') => { setCamAct(a); setCamOpen(true) }
   const sText = !rec ? 'Not Checked In' : !rec.checkOut ? `Checked In Since ${fmtT(rec.checkIn)}` : `Checked Out at ${fmtT(rec.checkOut)}`
   const sColor = !rec ? 'text-muted-foreground' : !rec.checkOut ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-sky-400'
@@ -284,7 +284,7 @@ function CheckInOutPage() {
           <div className="flex items-center gap-4 text-xs text-muted-foreground"><span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</span>{user?.department && <span className="flex items-center gap-1"><Briefcase className="h-3.5 w-3.5" />{user.department}</span>}</div>
         </>}
       </div>
-      <SelfieCapture open={camOpen} title={camAct === 'in' ? 'Check In Selfie' : 'Check Out Selfie'} description={camAct === 'in' ? 'Take a selfie to verify your identity for check-in.' : 'Take a selfie for check-out verification.'} onClose={() => setCamOpen(false)} onCapture={async (d) => { setCamOpen(false); await doAction(d) }} />
+      <SelfieCapture open={camOpen} title={camAct === 'in' ? 'Check In Selfie' : 'Check Out Selfie'} description={camAct === 'in' ? 'Take a selfie to verify your identity for check-in.' : 'Take a selfie for check-out verification.'} onClose={() => setCamOpen(false)} onCapture={async (d, token) => { setCamOpen(false); await doAction(d, token) }} />
     </div>
   )
 }

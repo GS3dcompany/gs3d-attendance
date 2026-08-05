@@ -171,3 +171,19 @@
 
 /* Glow ring for primary CTAs */
 .glow-primary { box-shadow: 0 8px 24px -8px oklch(0.62 0.135 215 / 0.5); }
+
+/* Sonner toast animations — ensure visibility */
+[data-sonner-toast] {
+  animation: sonner-slide-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+[data-sonner-toast][data-removed="true"] {
+  animation: sonner-slide-out 0.25s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+@keyframes sonner-slide-in {
+  from { transform: translateY(-20px) scale(0.95); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes sonner-slide-out {
+  from { transform: translateY(0) scale(1); opacity: 1; }
+  to { transform: translateY(-20px) scale(0.95); opacity: 0; }
+}

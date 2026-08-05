@@ -32,7 +32,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}>
         <ThemeProvider>
           {children}
-          <SonnerToaster position="top-center" richColors closeButton />
+          <SonnerToaster position="top-center" richColors closeButton toastOptions={{ duration: 4000 }} />
         </ThemeProvider>
         <PwaProvider />
       </body>
