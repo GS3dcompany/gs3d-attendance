@@ -19,7 +19,15 @@ export const GET = apiHandler(async (req) => {
       shift: { select: { name: true, startTime: true, endTime: true } },
     },
   })
-  return NextResponse.json({ users })
+  // Flatten nested objects so the frontend can use simple strings
+  const flat = users.map(u => ({
+    ...u,
+    department: u.department?.name ?? null,
+    designation: u.designation?.name ?? null,
+    shift: u.shift?.name ?? null,
+    faceRegistered: !!u.faceRegisteredAt,
+  }))
+  return NextResponse.json({ users: flat })
 })
 
 export const POST = apiHandler(async (req) => {
@@ -50,5 +58,12 @@ export const POST = apiHandler(async (req) => {
   const year = new Date().getFullYear()
   await db.leaveBalance.create({ data: { userId: user.id, year, casual: 12, sick: 12, paid: 15, earned: 0 } }).catch(() => {})
   await audit('MEMBER_CREATE', { actorId: session.id, actorName: session.name, ip: clientIp(req) }, `${name} (${email})`, 'USER', user.id)
-  return NextResponse.json({ user }, { status: 201 })
+  // Flatten the response to match GET format
+  const flat = {
+    ...user,
+    department: user.department?.name ?? null,
+    designation: user.designation?.name ?? null,
+    faceRegistered: !!user.faceRegisteredAt,
+  }
+  return NextResponse.json({ user: flat }, { status: 201 })
 })
