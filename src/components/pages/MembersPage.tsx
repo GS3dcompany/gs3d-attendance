@@ -181,7 +181,7 @@ function MemberDialog({ open, data, onClose, onSave }: { open: boolean; data: an
             <div className="grid grid-cols-3 gap-2">
               {(['MONTHLY', 'HOURLY', 'PROJECT'] as const).map(type => {
                 const isActive = f.salaryType === type
-                const isDisabled = !isFreelancer && type === 'PROJECT'
+                const isDisabled = !isFreelancer && (type === 'PROJECT' || type === 'HOURLY')
                 return (
                   <button
                     key={type}

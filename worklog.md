@@ -648,3 +648,26 @@ Stage Summary:
 - Member cards now show salary info visually
 - Dialog adapts UI based on selected role
 - Payroll generation handles all 3 types
+
+---
+Task ID: 17
+Agent: main (Z.ai Code)
+Task: Fix server crash + restrict hourly rates to freelancers only
+
+Work Log:
+- Deep investigation: server dies during webpack/Turbopack compilation (1.5GB+ peak memory, OOM-killed in 4GB container)
+- Root cause: recharts + framer-motion compilation uses ~1.5GB, exceeds available memory with Caddy + Python services
+- Solution: Production build + watchdog with 256MB heap cap
+- Created watchdog.sh: auto-builds on first run, auto-restarts on crash
+- Updated package.json dev script to use --webpack mode
+- Fixed TypeScript error in payroll/generate (presentDays used before declaration in PROJECT block)
+- Made recharts lazy-loaded via next/dynamic in DashboardOverview and ReportsPage
+- Created RechartsBar.tsx shared component for lazy chart rendering
+- Restricted HOURLY salary type to freelancers only in MemberDialog
+- Employees now only get MONTHLY option, freelancers get HOURLY + PROJECT
+
+Stage Summary:
+- Salary types: Employees = Monthly only; Freelancers = Hourly + Per Project
+- Server stability: watchdog.sh auto-restarts on crash
+- Production build runs at 256MB (vs 1.5GB dev compilation)
+- All code changes: lint clean, build passes

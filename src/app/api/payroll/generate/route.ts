@@ -66,16 +66,16 @@ export const POST = apiHandler(async (req) => {
         where: { userId_month: { userId: user.id, month } },
         create: {
           userId: user.id, month,
-          workingDays, presentDays, absentDays: 0, leaveDays, holidayDays: holidayCount,
-          totalWorkHours, overtimeHours: totalOvertimeHours, lateCount,
+          workingDays, presentDays: 0, absentDays: 0, leaveDays: 0, holidayDays: holidayCount,
+          totalWorkHours: 0, overtimeHours: 0, lateCount: 0,
           basePay: pr, leaveDeduction: 0, absentDeduction: 0, overtimePay: 0, bonus: 0, netPay: pr,
-          hourlyRate: 0, totalHours: totalWorkHours, totalPay: pr,
+          hourlyRate: 0, totalHours: 0, totalPay: pr,
         },
         update: {
-          workingDays, presentDays, absentDays: 0, leaveDays, holidayDays: holidayCount,
-          totalWorkHours, overtimeHours: totalOvertimeHours, lateCount,
+          workingDays, presentDays: 0, absentDays: 0, leaveDays: 0, holidayDays: holidayCount,
+          totalWorkHours: 0, overtimeHours: 0, lateCount: 0,
           basePay: pr, leaveDeduction: 0, absentDeduction: 0, overtimePay: 0, netPay: pr,
-          totalHours: totalWorkHours, totalPay: pr,
+          totalHours: 0, totalPay: pr,
           status: 'DRAFT', paidAt: null,
         },
       })
