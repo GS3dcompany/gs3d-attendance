@@ -591,3 +591,28 @@ Stage Summary:
 - Admin can: set salary per member, generate payroll, approve, mark as paid, add bonus/notes
 - Pay slip view shows complete breakdown per member
 - 4 new API routes, 3 modified API routes, 1 new schema model, ~280 lines of UI code
+
+---
+Task ID: 15
+Agent: main (Z.ai Code)
+Task: Deep investigation and fix of server crash — OOM during Turbopack compilation
+
+Work Log:
+- Investigated server crash: process dies during "Compiling /" with Turbopack
+- Confirmed root cause: page.tsx was 1243 lines (~122KB), causing next-server to consume 1GB+ RSS during compilation → OOM killed by OS
+- Tried both Turbopack and webpack modes — both crashed
+- Tried NODE_OPTIONS="--max-old-space-size=256/384/512" — still crashed with webpack
+- Solution: Split page.tsx into 18 separate component files for incremental compilation
+- Created src/components/pages/shared.ts (types + helpers)
+- Created src/components/pages/nav-config.tsx (navigation arrays)
+- Extracted 15 page components: LoginView, AppShell, DashboardOverview, CheckInOutPage, CalendarPage, AttRecords, ReportsPage, MembersPage, PayrollPage, OrgPage, LeavePage, SettingsPage, ProfilePage, ImportExportPage, RecyclePage, AuditPage
+- Rewrote page.tsx as 70-line thin orchestrator importing all components
+- recharts isolated to DashboardOverview.tsx and ReportsPage.tsx only
+- Server now compiles successfully (11.7s) and stays alive
+- Verified: multiple HTTP requests return 200, process stable, lint clean
+
+Stage Summary:
+- page.tsx: 1243 lines → 70 lines (orchestrator only)
+- 18 new files in src/components/pages/
+- Server compiles and runs stably (HTTP 200)
+- No functionality changes — all features preserved
