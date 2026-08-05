@@ -17,7 +17,7 @@ interface Request {
   createdAt: string; user?: { name: string; employeeId: string | null; department: { name: string } | null }
 }
 
-const typeLabel: Record<string, string> = { CASUAL: 'Casual', SICK: 'Sick', PAID: 'Paid', EARNED: 'Earned' }
+const typeLabel: { [k: string]: string } = { CASUAL: 'Casual', SICK: 'Sick', PAID: 'Paid', EARNED: 'Earned' }
 
 export function LeaveManagement() {
   const { user } = useAuth()

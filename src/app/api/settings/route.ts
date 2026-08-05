@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireAdmin } from '@/lib/auth'
+import { requireUser, requireAdmin } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 import { getConfig, invalidateConfig } from '@/lib/config'
 
 export const GET = apiHandler(async () => {
+  await requireUser()
   const cfg = await getConfig()
   return NextResponse.json({ config: cfg })
 })

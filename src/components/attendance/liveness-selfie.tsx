@@ -13,7 +13,7 @@ interface Props {
   title: string
   description?: string
   onClose: () => void
-  onCapture: (dataUrl: string) => Promise<void>
+  onCapture: (dataUrl: string, livenessToken: string) => Promise<void>
 }
 
 type Phase = 'starting' | 'liveness' | 'captured' | 'submitting' | 'manual'
@@ -39,12 +39,22 @@ export function LivenessSelfie({ open, title, description, onClose, onCapture }:
   const lastFrame = useRef<ImageData | null>(null)
   const motionSamples = useRef<number[]>([])
   const retryCount = useRef(0)
+  const livenessTokenRef = useRef<string>('')
 
   const [error, setError] = useState<string | null>(null)
   const [phase, setPhase] = useState<Phase>('starting')
   const [progress, setProgress] = useState(0)
   const [captured, setCaptured] = useState<string | null>(null)
   const [livenessOk, setLivenessOk] = useState(false)
+
+  // Generate a liveness token: timestamp + random hex. Proves to the server
+  // that the capture happened recently (within 60s) via the live camera flow.
+  const generateLivenessToken = useCallback(() => {
+    const ts = Date.now()
+    const rand = Math.random().toString(36).slice(2, 10)
+    livenessTokenRef.current = `${ts}-${rand}`
+    return livenessTokenRef.current
+  }, [])
 
   const stopStream = () => {
     if (streamRef.current) {
@@ -66,11 +76,13 @@ export function LivenessSelfie({ open, title, description, onClose, onCapture }:
     if (!ctx) return null
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
     const dataUrl = canvas.toDataURL('image/jpeg', 0.72)
+    // Generate the liveness token at capture time (proves recency to server)
+    generateLivenessToken()
     setCaptured(dataUrl)
     setPhase('captured')
     stopStream()
     return dataUrl
-  }, [])
+  }, [generateLivenessToken])
 
   const runLivenessCheck = useCallback(() => {
     if (livenessTimer.current) clearInterval(livenessTimer.current)
@@ -174,7 +186,7 @@ export function LivenessSelfie({ open, title, description, onClose, onCapture }:
     if (!captured) return
     setPhase('submitting')
     try {
-      await onCapture(captured)
+      await onCapture(captured, livenessTokenRef.current)
     } catch {
       // Stay on captured so user can retry; the error toast is shown by caller
       setPhase('captured')

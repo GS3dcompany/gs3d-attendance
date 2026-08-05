@@ -9,7 +9,15 @@ export const GET = apiHandler(async () => {
   const users = await db.user.findMany({
     where: { deletedAt: null },
     orderBy: [{ role: 'desc' }, { createdAt: 'asc' }],
-    include: { department: true, designation: true, shift: true },
+    select: {
+      id: true, name: true, email: true, role: true, employeeId: true, phone: true,
+      departmentId: true, designationId: true, shiftId: true, managerId: true,
+      joiningDate: true, emergencyContact: true, profilePhoto: true,
+      active: true, lastActiveAt: true, createdAt: true, faceRegisteredAt: true,
+      department: { select: { name: true } },
+      designation: { select: { name: true } },
+      shift: { select: { name: true, startTime: true, endTime: true } },
+    },
   })
   return NextResponse.json({ users })
 })

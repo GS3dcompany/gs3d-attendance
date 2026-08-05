@@ -35,7 +35,7 @@ interface Record {
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 function parseWorkWeek(s: string): Set<number> {
-  const map: Record<string, number> = { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 0 }
+  const map: { [k: string]: number } = { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 0 }
   return new Set(s.split(',').map((x) => map[x.trim()]).filter((n) => n !== undefined))
 }
 

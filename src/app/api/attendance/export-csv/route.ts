@@ -8,7 +8,8 @@ export const GET = apiHandler(async (req) => {
   await requireAdmin()
   const { searchParams } = new URL(req.url)
   const month = searchParams.get('month')
-  const where = month ? { date: { startsWith: month } } : {}
+  const where: { date?: { startsWith: string }; deletedAt: null } = { deletedAt: null }
+  if (month) where.date = { startsWith: month }
   const records = await db.attendance.findMany({
     where,
     orderBy: [{ date: 'desc' }, { user: { name: 'asc' } }],

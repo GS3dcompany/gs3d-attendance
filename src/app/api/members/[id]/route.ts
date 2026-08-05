@@ -27,8 +27,18 @@ export const PATCH = apiHandler(async (req, { params }) => {
   const body = await req.json().catch(() => ({}))
   const user = await db.user.findUnique({ where: { id } })
   if (!user) throw new HttpError(404, 'Member not found')
+
+  // Whitelist the role field — only ADMIN/EMPLOYEE/MANAGER allowed
+  const newRole = typeof body.role === 'string' && ['ADMIN', 'EMPLOYEE', 'MANAGER'].includes(body.role) ? body.role : undefined
+
+  // Last-admin guard: prevent demoting/deactivating the last active admin
+  if (user.role === 'ADMIN' && ((newRole && newRole !== 'ADMIN') || (typeof body.active === 'boolean' && !body.active))) {
+    const adminCount = await db.user.count({ where: { role: 'ADMIN', active: true, deletedAt: null } })
+    if (adminCount <= 1) throw new HttpError(400, 'Cannot demote or deactivate the last admin account')
+  }
+
   await db.user.update({ where: { id }, data: {
-    ...(typeof body.name === 'string' ? { name: body.name } : {}),
+    ...(typeof body.name === 'string' && body.name.trim() ? { name: body.name.trim() } : {}),
     ...(typeof body.departmentId === 'string' ? { departmentId: body.departmentId || null } : {}),
     ...(typeof body.designationId === 'string' ? { designationId: body.designationId || null } : {}),
     ...(typeof body.shiftId === 'string' ? { shiftId: body.shiftId || null } : {}),
@@ -36,7 +46,7 @@ export const PATCH = apiHandler(async (req, { params }) => {
     ...(typeof body.joiningDate === 'string' ? { joiningDate: body.joiningDate } : {}),
     ...(typeof body.emergencyContact === 'string' ? { emergencyContact: body.emergencyContact } : {}),
     ...(typeof body.active === 'boolean' ? { active: body.active } : {}),
-    ...(typeof body.role === 'string' ? { role: body.role } : {}),
+    ...(newRole ? { role: newRole } : {}),
     ...(typeof body.managerId === 'string' ? { managerId: body.managerId || null } : {}),
     ...(typeof body.employeeId === 'string' ? { employeeId: body.employeeId || null } : {}),
   }})

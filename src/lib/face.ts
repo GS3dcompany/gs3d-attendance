@@ -43,7 +43,7 @@ IMPORTANT:
 - Be strict: if you cannot clearly confirm identity, set confidence low and same_person=false.`
 
   try {
-    const response = await zai.chat.completions.createVision({
+    const response = await zai.chat.completions.createVision({ model: 'glm-4v',
       messages: [
         {
           role: 'user',
@@ -99,7 +99,7 @@ export async function generateFaceDescriptor(selfie: string): Promise<string | n
   const prompt = `Describe this person's face for biometric identification in a concise structured format. Focus on immutable features only. If no face is visible, return {"no_face": true}. Respond with ONLY JSON, no markdown:
 {"face_shape":"oval|round|square|heart|long","eye_shape":"almond|round|hooded|monolid|downturned|upturned","eye_color":"brown|black|hazel|green|blue|grey","nose":"straight|wide|narrow|button|aquiline","lip_shape":"full|thin|medium|wide","eyebrow":"thick|thin|arched|straight","skin_tone":"fair|light|medium|tan|deep","gender_estimate":"male|female|ambiguous","distinctive":"<brief notable feature or 'none'>"}`
   try {
-    const response = await zai.chat.completions.createVision({
+    const response = await zai.chat.completions.createVision({ model: 'glm-4v',
       messages: [
         {
           role: 'user',
@@ -133,7 +133,7 @@ export async function generateFaceDescriptor(selfie: string): Promise<string | n
 export async function detectFace(selfie: string): Promise<boolean> {
   const zai = await getZai()
   try {
-    const response = await zai.chat.completions.createVision({
+    const response = await zai.chat.completions.createVision({ model: 'glm-4v',
       messages: [
         {
           role: 'user',

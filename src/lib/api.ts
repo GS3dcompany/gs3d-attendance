@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
 import { HttpError } from './auth'
 
-type Ctx = { params: Record<string, string> }
+// Next.js 16 passes params as a Promise that must be awaited.
+// Use a permissive context type so handlers can `await params`.
+type Ctx = { params: Promise<{ [k: string]: string }> }
 
 export function apiHandler(
   handler: (req: Request, ctx: Ctx) => Promise<Response> | Response
@@ -18,9 +20,4 @@ export function apiHandler(
       return NextResponse.json({ error: message }, { status: 500 })
     }
   }
-}
-
-// For handlers that don't need the request (e.g. GET with no body)
-export function apiGet(handler: () => Promise<Response> | Response) {
-  return apiHandler(async () => handler())
 }

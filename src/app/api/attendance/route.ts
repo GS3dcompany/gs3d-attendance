@@ -21,10 +21,9 @@ export const GET = apiHandler(async (req) => {
   const records = await db.attendance.findMany({
     where,
     orderBy: { date: 'desc' },
-    include:
-      session.role === 'ADMIN'
-        ? { user: { select: { name: true, employeeId: true, departmentId: true, department: { select: { name: true } } } } }
-        : false,
+    ...(session.role === 'ADMIN'
+      ? { include: { user: { select: { name: true, employeeId: true, departmentId: true, department: { select: { name: true } } } } } }
+      : {}),
   })
   return NextResponse.json({ records })
 })

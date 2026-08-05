@@ -4,7 +4,11 @@ import { db } from './db'
 
 export const SESSION_COOKIE = 'gs3d_session'
 export const REFRESH_COOKIE = 'gs3d_refresh'
-const SESSION_SECRET = process.env.SESSION_SECRET || 'gs3d-printing-attendance-secret-key-2024'
+const SESSION_SECRET = process.env.SESSION_SECRET
+if (!SESSION_SECRET && process.env.NODE_ENV === 'production') {
+  throw new Error('SESSION_SECRET environment variable must be set in production')
+}
+const EFFECTIVE_SECRET = SESSION_SECRET || 'dev-only-insecure-secret-key'
 const SESSION_TTL = 60 * 120 // 2 hour access window
 const REFRESH_TTL = 60 * 60 * 24 * 30 // 30 days
 
@@ -33,21 +37,25 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const [salt, hash] = stored.split(':')
   if (!salt || !hash) return false
   const test = crypto.scryptSync(password, salt, 64).toString('hex')
-  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(test, 'hex'))
+  const hashBuf = Buffer.from(hash, 'hex')
+  const testBuf = Buffer.from(test, 'hex')
+  // Guard against length mismatch (would throw RangeError from timingSafeEqual)
+  if (hashBuf.length !== testBuf.length) return false
+  return crypto.timingSafeEqual(hashBuf, testBuf)
 }
 
 // ---------- Tokens ----------
-function signToken(payload: Record<string, unknown>, ttl: number): string {
+function signToken(payload: { [k: string]: unknown }, ttl: number): string {
   const body = { ...payload, exp: Date.now() + ttl * 1000 }
   const b = Buffer.from(JSON.stringify(body)).toString('base64url')
-  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(b).digest('base64url')
+  const sig = crypto.createHmac('sha256', EFFECTIVE_SECRET).update(b).digest('base64url')
   return `${b}.${sig}`
 }
 
-function verifyToken<T = Record<string, unknown>>(token: string): T | null {
+function verifyToken<T = { [k: string]: unknown }>(token: string): T | null {
   const [b, sig] = token.split('.')
   if (!b || !sig) return null
-  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(b).digest('base64url')
+  const expected = crypto.createHmac('sha256', EFFECTIVE_SECRET).update(b).digest('base64url')
   if (sig.length !== expected.length) return null
   try {
     if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null
@@ -121,7 +129,7 @@ export async function getSession(): Promise<SessionUser | null> {
     if (rt && !rt.revokedAt && rt.expiresAt > new Date()) {
       const user = await db.user.findUnique({ where: { id: rt.userId } })
       if (user && user.active && !user.deletedAt) {
-        const su = hydrate(user)
+        const su = await hydrate(user)
         await createSession(su, true)
         return su
       }

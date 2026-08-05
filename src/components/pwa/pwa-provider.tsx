@@ -15,16 +15,14 @@ import { syncOfflineEvents } from "@/lib/offline-queue";
 
 export default function PwaProvider() {
   useEffect(() => {
-    // --- Service worker registration -------------------------------
     if (typeof window === "undefined") return;
 
+    // --- Service worker registration -------------------------------
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
           .register("/sw.js", { scope: "/" })
           .then((reg) => {
-            // Listen for a new SW taking over and force a reload once
-            // so users get the latest assets immediately.
             let refreshing = false;
             reg.addEventListener("updatefound", () => {
               const newWorker = reg.installing;
@@ -40,58 +38,34 @@ export default function PwaProvider() {
                 }
               });
             });
-            // Ask the waiting worker to skip waiting on controllerchange.
             navigator.serviceWorker.addEventListener("controllerchange", () => {
               if (!refreshing) {
                 refreshing = true;
                 window.location.reload();
               }
             });
-            console.log("[pwa] service worker registered", reg.scope);
           })
-          .catch((err) => {
-            console.warn("[pwa] service worker registration failed", err);
+          .catch(() => {
+            // SW registration failed — non-critical, app still works
           });
       });
-    } else {
-      console.info("[pwa] service workers not supported in this browser");
     }
 
     // --- Offline queue sync ---------------------------------------
     const handleOnline = () => {
-      console.log("[pwa] back online — syncing offline queue");
-      syncOfflineEvents()
-        .then((r) => {
-          console.log("[pwa] sync result", r);
-        })
-        .catch((err) => {
-          console.warn("[pwa] sync failed", err);
-        });
-    };
-
-    const handleOffline = () => {
-      console.log("[pwa] offline — attendance events will be queued");
+      syncOfflineEvents().catch(() => {});
     };
 
     window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
+    window.addEventListener("offline", () => {});
 
     // Attempt an initial sync on mount when already online.
     if (navigator.onLine) {
-      syncOfflineEvents()
-        .then((r) => {
-          if (r.synced > 0 || r.failed > 0) {
-            console.log("[pwa] initial sync result", r);
-          }
-        })
-        .catch((err) => {
-          console.warn("[pwa] initial sync failed", err);
-        });
+      syncOfflineEvents().catch(() => {});
     }
 
     return () => {
       window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
     };
   }, []);
 

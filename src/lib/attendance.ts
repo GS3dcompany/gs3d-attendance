@@ -92,7 +92,7 @@ export function calcStatus(
   return 'PRESENT'
 }
 
-export const STATUS_META: Record<AttendanceStatus, { label: string; color: string; dot: string; badge: string; hex: string }> = {
+export const STATUS_META: { [k in AttendanceStatus]: { label: string; color: string; dot: string; badge: string; hex: string } } = {
   PRESENT:     { label: 'Present',     color: 'text-emerald-700', dot: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-700 border-emerald-200', hex: '#10b981' },
   LATE:        { label: 'Late',        color: 'text-amber-700',   dot: 'bg-amber-500',   badge: 'bg-amber-100 text-amber-700 border-amber-200',       hex: '#f59e0b' },
   HALF_DAY:    { label: 'Half Day',    color: 'text-violet-700',  dot: 'bg-violet-500',  badge: 'bg-violet-100 text-violet-700 border-violet-200',    hex: '#8b5cf6' },

@@ -17,7 +17,7 @@ export interface PdfRecord {
   source?: string | null
 }
 
-const STATUS_COLORS: Record<string, [number, number, number]> = {
+const STATUS_COLORS: { [k: string]: [number, number, number] } = {
   PRESENT: [0.06, 0.6, 0.4],
   LATE: [0.9, 0.6, 0.05],
   ABSENT: [0.8, 0.2, 0.3],
@@ -79,7 +79,6 @@ export async function buildAttendancePdf(opts: {
 
   const fmtTime = (iso: string | null) => iso ? new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }) : '-'
   const fmtH = (h: number | null) => h != null ? h.toFixed(1) : '-'
-  const fmtLoc = (r: PdfRecord) => r.location || (r.inLat != null ? '' : '')
 
   for (let i = 0; i < opts.records.length; i++) {
     const r = opts.records[i]
@@ -91,7 +90,7 @@ export async function buildAttendancePdf(opts: {
       page.drawRectangle({ x: margin, y: y - 4, width: pageW - margin * 2, height: rowH, color: rgb(0.98, 0.99, 0.99) })
     }
     cx = margin + 6
-    const cells: Record<string, string> = {
+    const cells: { [k: string]: string } = {
       employeeId: r.employeeId || '-',
       name: r.name.slice(0, 18),
       department: (r.department || '-').slice(0, 12),

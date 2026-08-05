@@ -32,7 +32,7 @@ export function minutesToTime(min: number): string {
 
 // workWeek "1,2,3,4,5" → set of JS getDay() (0=Sun..6=Sat)
 export function workWeekDays(cfg: AttendanceConfig): Set<number> {
-  const map: Record<string, number> = { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 0 }
+  const map: { [k: string]: number } = { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 0 }
   return new Set(cfg.workWeek.split(',').map((s) => map[s.trim()]).filter((n) => n !== undefined))
 }
 

@@ -8,7 +8,15 @@ export const GET = apiHandler(async () => {
   const s = await requireUser()
   const user = await db.user.findUnique({
     where: { id: s.id },
-    include: { department: true, designation: true, shift: true },
+    select: {
+      id: true, name: true, email: true, role: true, employeeId: true, phone: true,
+      departmentId: true, designationId: true, shiftId: true, managerId: true,
+      joiningDate: true, emergencyContact: true, profilePhoto: true,
+      active: true, createdAt: true,
+      department: { select: { name: true } },
+      designation: { select: { name: true } },
+      shift: { select: { name: true, startTime: true, endTime: true } },
+    },
   })
   if (!user) throw new HttpError(404, 'User not found')
   return NextResponse.json({ user })
@@ -19,7 +27,7 @@ export const PATCH = apiHandler(async (req) => {
   const body = await req.json().catch(() => ({}))
   const { name, phone, emergencyContact, profilePhoto } = body
   await db.user.update({ where: { id: s.id }, data: {
-    ...(typeof name === 'string' ? { name } : {}),
+    ...(typeof name === 'string' && name.trim() ? { name: name.trim() } : {}),
     ...(typeof phone === 'string' ? { phone } : {}),
     ...(typeof emergencyContact === 'string' ? { emergencyContact } : {}),
     ...(typeof profilePhoto === 'string' ? { profilePhoto } : {}),

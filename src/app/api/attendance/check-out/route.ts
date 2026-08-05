@@ -11,9 +11,19 @@ import { verifyFaces } from '@/lib/face'
 export const POST = apiHandler(async (req) => {
   const session = await requireUser()
   const body = await req.json().catch(() => ({}))
-  const { selfie, lat, lng, accuracy } = body
+  const { selfie, lat, lng, accuracy, livenessToken } = body
   if (!selfie || typeof selfie !== 'string') throw new HttpError(400, 'Selfie is required to check out')
   if (!selfie.startsWith('data:image/')) throw new HttpError(400, 'Invalid selfie data')
+  if (selfie.length > 2_700_000) throw new HttpError(413, 'Selfie image too large. Please use a smaller image.')
+  // Liveness token required
+  if (!livenessToken || typeof livenessToken !== 'string') {
+    throw new HttpError(400, 'Liveness verification token is required')
+  }
+  const tokenParts = livenessToken.split('-')
+  const tokenTs = Number(tokenParts[0])
+  if (!tokenTs || isNaN(tokenTs) || Date.now() - tokenTs > 60_000 || Date.now() - tokenTs < 0) {
+    throw new HttpError(400, 'Liveness token expired or invalid. Please recapture your selfie.')
+  }
 
   const key = todayKey()
   const now = new Date().toISOString()

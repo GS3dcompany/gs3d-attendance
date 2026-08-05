@@ -30,7 +30,7 @@ const INACTIVITY_MS = 15 * 60 * 1000 // 15 min auto logout
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [loading, setLoading] = useState(true)
-  const logoutRef = useRef<() => Promise<void>>()
+  const logoutRef = useRef<(() => Promise<void>) | null>(null)
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Track the most recent login timestamp so we can ignore stale 401s
   // that were triggered by requests issued BEFORE the user logged in.

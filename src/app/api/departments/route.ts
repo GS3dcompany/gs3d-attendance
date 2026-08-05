@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireAdmin, HttpError } from '@/lib/auth'
+import { requireUser, requireAdmin, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 
 export const GET = apiHandler(async () => {
+  await requireUser()
   const departments = await db.department.findMany({
     orderBy: { name: 'asc' },
     include: { _count: { select: { members: true } } },

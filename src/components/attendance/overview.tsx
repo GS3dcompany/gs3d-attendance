@@ -82,7 +82,7 @@ export function Overview() {
 
   // Status distribution pie
   const pieData = useMemo(() => {
-    const c: Record<string, number> = {}
+    const c: { [k: string]: number } = {}
     records.forEach((r) => { c[r.status] = (c[r.status] || 0) + 1 })
     return Object.entries(c).map(([k, v]) => ({ name: (STATUS_META[k as AttendanceStatus]?.label) || k, value: v, status: k }))
   }, [records])

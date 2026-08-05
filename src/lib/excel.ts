@@ -62,7 +62,7 @@ export async function parseAttendanceFile(file: File): Promise<ImportRow[]> {
   const wb = XLSX.read(buf, { type: 'array' })
   const ws = wb.Sheets[wb.SheetNames[0]]
   if (!ws) throw new Error('No sheet found in workbook')
-  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' })
+  const rows = XLSX.utils.sheet_to_json<{ [k: string]: unknown }>(ws, { defval: '' })
   const out: ImportRow[] = []
   for (const r of rows) {
     const get = (keys: string[]) => {
@@ -184,7 +184,7 @@ export function workbookToBuffer(wb: XLSX.WorkBook): ArrayBuffer {
 }
 
 // CSV helper
-export function buildCSV(records: Array<Record<string, unknown>>): string {
+export function buildCSV(records: Array<{ [k: string]: unknown }>): string {
   if (records.length === 0) return ''
   const headers = Object.keys(records[0])
   const escape = (v: unknown) => {
@@ -212,7 +212,7 @@ export async function parseEmployeeFile(file: File): Promise<EmployeeImportRow[]
   const wb = XLSX.read(buf, { type: 'array' })
   const ws = wb.Sheets[wb.SheetNames[0]]
   if (!ws) throw new Error('No sheet found')
-  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' })
+  const rows = XLSX.utils.sheet_to_json<{ [k: string]: unknown }>(ws, { defval: '' })
   const out: EmployeeImportRow[] = []
   for (const r of rows) {
     const get = (keys: string[]) => {

@@ -13,7 +13,12 @@ export const GET = apiHandler(async (req) => {
   if (type === 'all' || type === 'members') {
     result.members = await db.user.findMany({
       where: { deletedAt: { not: null } },
-      include: { department: true, designation: true },
+      select: {
+        id: true, name: true, email: true, role: true, employeeId: true, phone: true,
+        departmentId: true, designationId: true, active: true, deletedAt: true,
+        department: { select: { name: true } },
+        designation: { select: { name: true } },
+      },
       orderBy: { deletedAt: 'desc' },
     })
   }
@@ -34,7 +39,8 @@ export const POST = apiHandler(async (req) => {
   const { type, id, action } = await req.json().catch(() => ({}))
   if (action === 'restore') {
     if (type === 'member') {
-      await db.user.update({ where: { id }, data: { deletedAt: null } })
+      // Reactivate the user and clear the soft-delete timestamp
+      await db.user.update({ where: { id }, data: { deletedAt: null, active: true } })
       await audit('MEMBER_RESTORE', { actorId: session.id, actorName: session.name, ip: clientIp(req) }, id, 'USER', id)
     } else if (type === 'attendance') {
       await db.attendance.update({ where: { id }, data: { deletedAt: null } })

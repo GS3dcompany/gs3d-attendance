@@ -15,7 +15,7 @@ export const GET = apiHandler(async (req) => {
     where: { date: { startsWith: month }, deletedAt: null },
     include: { user: { select: { id: true, name: true, employeeId: true, department: { select: { name: true } }, designation: { select: { name: true } } } } },
   })
-  const employees = await db.user.findMany({ where: { role: 'EMPLOYEE', deletedAt: null, active: true }, select: { id: true, name: true, department: { select: { name: true } } } })
+  const employees = await db.user.findMany({ where: { role: 'EMPLOYEE', deletedAt: null, active: true }, select: { id: true, name: true, employeeId: true, department: { select: { name: true } } } })
 
   const cfg = await getConfig()
   const ww = workWeekDays(cfg)

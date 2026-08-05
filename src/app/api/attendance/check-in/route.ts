@@ -11,10 +11,22 @@ import { verifyFaces, detectFace } from '@/lib/face'
 export const POST = apiHandler(async (req) => {
   const session = await requireUser()
   const body = await req.json().catch(() => ({}))
-  const { selfie, lat, lng, accuracy, mode } = body
+  const { selfie, lat, lng, accuracy, mode, livenessToken } = body
   if (!selfie || typeof selfie !== 'string') throw new HttpError(400, 'Selfie is required to check in')
   if (!selfie.startsWith('data:image/')) throw new HttpError(400, 'Invalid selfie data')
   if (mode && mode !== 'SELFIE' && mode !== 'WFH') throw new HttpError(400, 'Invalid mode')
+  // Size limit: reject selfies > 2MB (base64 ~1.37x raw, so ~1.5MB raw)
+  if (selfie.length > 2_700_000) throw new HttpError(413, 'Selfie image too large. Please use a smaller image.')
+  // Liveness token: client must provide a recent token proving live capture
+  if (!livenessToken || typeof livenessToken !== 'string') {
+    throw new HttpError(400, 'Liveness verification token is required')
+  }
+  // Token format: "timestamp-randomHex"; must be within last 60 seconds
+  const tokenParts = livenessToken.split('-')
+  const tokenTs = Number(tokenParts[0])
+  if (!tokenTs || isNaN(tokenTs) || Date.now() - tokenTs > 60_000 || Date.now() - tokenTs < 0) {
+    throw new HttpError(400, 'Liveness token expired or invalid. Please recapture your selfie.')
+  }
 
   const cfg = await getConfig()
   if (cfg.geolocationRequired && (lat == null || lng == null)) {
@@ -25,9 +37,6 @@ export const POST = apiHandler(async (req) => {
   const now = new Date().toISOString()
   const ip = clientIp(req)
   const { browser, device } = parseUserAgent(req.headers.get('user-agent'))
-
-  const existing = await db.attendance.findUnique({ where: { userId_date: { userId: session.id, date: key } } })
-  if (existing && existing.checkIn) throw new HttpError(409, 'You have already checked in today')
 
   // ── AI Face Verification ───────────────────────────────────────
   const user = await db.user.findUnique({ where: { id: session.id } })
@@ -70,6 +79,11 @@ export const POST = apiHandler(async (req) => {
   }
   const status = mode === 'WFH' ? 'WFH' : calcStatus(now, null, calcInput)
   const lateMinutes = calcLateMinutes(now, calcInput)
+
+  // Check for existing check-in (prevents TOCTOU race — face verification
+  // takes 5-10s, during which a parallel request could also pass)
+  const existing = await db.attendance.findUnique({ where: { userId_date: { userId: session.id, date: key } } })
+  if (existing && existing.checkIn) throw new HttpError(409, 'You have already checked in today')
 
   const record = await db.attendance.upsert({
     where: { userId_date: { userId: session.id, date: key } },

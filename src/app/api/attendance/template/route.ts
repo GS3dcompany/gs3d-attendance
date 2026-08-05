@@ -9,9 +9,11 @@ export const GET = apiHandler(async () => {
   const users = await db.user.findMany({
     where: { role: 'EMPLOYEE' },
     orderBy: { name: 'asc' },
-    select: { name: true, employeeId: true, department: true },
+    select: { name: true, employeeId: true, department: { select: { name: true } } },
   })
-  const wb = buildTemplateWorkbook(users)
+  // Map to the shape expected by buildTemplateWorkbook
+  const mapped = users.map((u) => ({ name: u.name, employeeId: u.employeeId, department: u.department?.name ?? null }))
+  const wb = buildTemplateWorkbook(mapped)
   const buf = workbookToBuffer(wb)
   return new NextResponse(buf, {
     headers: {

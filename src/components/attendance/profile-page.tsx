@@ -49,7 +49,7 @@ export function ProfilePage() {
   }, [])
   useEffect(() => { load() }, [load])
 
-  const registerFace = async (selfie: string) => {
+  const registerFace = async (selfie: string, _livenessToken: string) => {
     setSavingFace(true)
     try {
       await apiFetch('/api/profile/registration-selfie', { method: 'POST', body: JSON.stringify({ selfie }) })

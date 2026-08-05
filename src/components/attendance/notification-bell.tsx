@@ -20,7 +20,7 @@ interface Notification {
   createdAt: string
 }
 
-const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+const ICONS: { [k: string]: React.ComponentType<{ className?: string }> } = {
   ATTENDANCE: CheckCircle2, LEAVE: Clock, WARNING: AlertTriangle, SUCCESS: CheckCircle2, INFO: Info,
 }
 

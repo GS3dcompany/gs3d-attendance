@@ -72,11 +72,11 @@ export function CheckInOut() {
 
   useEffect(() => { load() }, [load])
 
-  const handleCapture = async (selfie: string) => {
+  const handleCapture = async (selfie: string, livenessToken: string) => {
     setBusy(true)
     setVerifying(true)
     try {
-      const payload: Record<string, unknown> = { selfie }
+      const payload: { [k: string]: unknown } = { selfie, livenessToken }
       if (geo) { payload.lat = geo.lat; payload.lng = geo.lng; payload.accuracy = geo.accuracy }
       if (mode === 'in' && wfh) payload.mode = 'WFH'
       const url = mode === 'in' ? '/api/attendance/check-in' : '/api/attendance/check-out'
@@ -274,7 +274,7 @@ function Stat({ label, value, icon, sub }: { label: string; value: string; icon:
   )
 }
 
-function SelfieThumb({ label, data, time }: { label: string; data: string | null; time: string | null }) {
+function SelfieThumb({ label, data, time }: { label: string; data: string | null | undefined; time: string | null | undefined }) {
   return (
     <div className="space-y-1.5">
       <div className="text-xs font-medium text-muted-foreground flex items-center justify-between"><span>{label}</span><span>{formatTime(time)}</span></div>
