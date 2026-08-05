@@ -122,7 +122,6 @@ function LoginView() {
                 <form onSubmit={submit} className="space-y-4">
                   <div className="space-y-2"><Label htmlFor="email">Email address</Label><div className="relative"><MailCheck className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input id="email" type="email" autoComplete="username" placeholder="you@gs3dprinting.com" value={email} onChange={e => setEmail(e.target.value)} required disabled={loading} className="pl-10" /></div></div>
                   <div className="space-y-2"><div className="flex items-center justify-between"><Label htmlFor="password">Password</Label><button type="button" onClick={() => setFpOpen(true)} className="text-xs text-primary hover:underline">Forgot password?</button></div><div className="relative"><KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input id="password" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" value={password} onChange={e => setPassword(e.target.value)} required disabled={loading} className="pl-10 pr-10" /><button type="button" onClick={() => setShow(s => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" tabIndex={-1}>{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>
-
                   {error && <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-2.5 text-sm text-destructive flex items-center gap-2"><AlertTriangle className="h-4 w-4 shrink-0" />{error}</motion.div>}
                   <Button type="submit" className="w-full glow-primary" size="lg" disabled={loading}>{loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Signing in\u2026</> : <><LogIn className="h-4 w-4 mr-2" />Sign in</>}</Button>
                 </form>
@@ -251,11 +250,12 @@ function DashboardOverview() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [r] = await Promise.all([apiFetch<any>('/api/reports?month=' + getMS())])
-      setStats({ total: r.summary?.totalEmployees ?? 0, present: r.summary?.present ?? 0, onLeave: r.summary?.onLeave ?? 0, late: r.summary?.late ?? 0 })
-      setWeekData(r.trends || [])
-      setDeptData(r.departmentBreakdown || [])
-      setRecent(r.recentActivity || [])
+      const r = await apiFetch<any>('/api/reports?month=' + getMS())
+      const t = r.totals || {}
+      setStats({ total: r.employees?.length ?? 0, present: t.present ?? 0, onLeave: t.leave ?? 0, late: t.late ?? 0 })
+      setWeekData((r.daily || []).map((d: any) => ({ day: new Date(d.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' }), present: d.present, late: d.late, absent: d.absent })))
+      setDeptData((r.departments || []).map((d: any) => ({ name: d.name, value: d.present || 0 })))
+      setRecent((r.employees || []).slice(0, 8).map((e: any) => ({ name: e.name, action: `${e.present}d present`, detail: `${e.overtimeHours || 0}h overtime`, time: new Date().toISOString() })))
     } catch {} finally { setLoading(false) }
   }, [])
   useEffect(() => { load() }, [load])
@@ -438,15 +438,16 @@ function ReportsPage() {
   const [loading, setLoading] = useState(true)
   const load = useCallback(async () => { setLoading(true); try { setData(await apiFetch<any>('/api/reports?month=' + month)) } catch {} finally { setLoading(false) } }, [month])
   useEffect(() => { load() }, [load])
-  const s = data?.summary || {}
-  const trends = data?.trends || []
-  const dept = data?.departmentBreakdown || []
-  const lateArr = data?.lateArrivals || []
+  const s = data?.totals || {}
+  const rate = data?.rate || {}
+  const trends = (data?.daily || []).map((d: any) => ({ day: new Date(d.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' }), rate: d.present && (d.present + d.absent) ? Math.round((d.present / (d.present + d.absent)) * 100) : 0 }))
+  const dept = (data?.departments || []).map((d: any) => ({ name: d.name, present: d.present || 0, total: d.total || 0 }))
+  const lateArr = (data?.employees || []).filter((e: any) => e.late > 0).sort((a: any, b: any) => b.late - a.late).map((e: any) => ({ name: e.name, department: e.department, count: e.late }))
   const cards = [
-    { l: 'Working Days', v: s.workingDays ?? 0, i: Calendar, c: 'text-primary' },
-    { l: 'Avg Attendance', v: `${s.avgAttendance ?? 0}%`, i: TrendingUp, c: 'text-emerald-600 dark:text-emerald-400' },
-    { l: 'Avg Hours/Day', v: fmtH(s.avgHours ?? 0), i: Timer, c: 'text-amber-600 dark:text-amber-400' },
-    { l: 'Total Late Days', v: s.totalLate ?? 0, i: Clock, c: 'text-red-600 dark:text-red-400' },
+    { l: 'Working Days', v: data?.daily?.filter((d: any) => d.present + d.late + d.absent + d.half > 0).length ?? 0, i: Calendar, c: 'text-primary' },
+    { l: 'Avg Attendance', v: `${rate.attendance ?? 0}%`, i: TrendingUp, c: 'text-emerald-600 dark:text-emerald-400' },
+    { l: 'Avg Hours/Day', v: fmtH(s.avgWorkHours ?? 0), i: Timer, c: 'text-amber-600 dark:text-amber-400' },
+    { l: 'Total Late Days', v: s.late ?? 0, i: Clock, c: 'text-red-600 dark:text-red-400' },
   ]
   const fbLine = [{ day: 'Mon', rate: 90 }, { day: 'Tue', rate: 95 }, { day: 'Wed', rate: 85 }, { day: 'Thu', rate: 92 }, { day: 'Fri', rate: 88 }]
   const fbDept = [{ name: 'Engineering', present: 12, total: 14 }, { name: 'Design', present: 4, total: 5 }, { name: 'Operations', present: 7, total: 8 }, { name: 'HR', present: 3, total: 3 }]
@@ -478,7 +479,7 @@ function MembersPage() {
   const toggleActive = async (id: string, active: boolean) => { try { await apiFetch(`/api/members/${id}`, { method: 'PATCH', body: JSON.stringify({ active: !active }) }); toast.success(active ? 'Deactivated' : 'Activated'); load() } catch (e: any) { toast.error(e?.message) } }
   const delMember = async (id: string) => { try { await apiFetch(`/api/members/${id}`, { method: 'DELETE' }); toast.success('Member deleted'); load() } catch (e: any) { toast.error(e?.message) } finally { setConfirmDel(null) } }
   const resetPw = async (id: string) => { try { await apiFetch(`/api/members/${id}/reset-password`, { method: 'POST' }); toast.success('Password reset') } catch (e: any) { toast.error(e?.message) } }
-  const saveMember = async (data: any) => { try { if (data.id) { await apiFetch(`/api/members/${data.id}`, { method: 'PUT', body: JSON.stringify(data) }); toast.success('Member updated') } else { await apiFetch('/api/members', { method: 'POST', body: JSON.stringify(data) }); toast.success('Member created') } setDialog(null); load() } catch (e: any) { toast.error(e?.message) } }
+  const saveMember = async (data: any) => { try { if (data.id) { await apiFetch(`/api/members/${data.id}`, { method: 'PATCH', body: JSON.stringify(data) }); toast.success('Member updated') } else { await apiFetch('/api/members', { method: 'POST', body: JSON.stringify(data) }); toast.success('Member created') } setDialog(null); load() } catch (e: any) { toast.error(e?.message) } }
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

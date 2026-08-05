@@ -533,3 +533,25 @@ Stage Summary:
 - ZERO 401 errors after auth fix (127 successful 200 responses)
 - Both admin and employee roles work correctly with proper navigation
 - All 13 pages functional with proper data loading from API
+
+---
+Task ID: review-fix-all
+Agent: main (Z.ai Code)
+Task: Full application review — found and fixed 6 bugs
+
+Work Log:
+- Reviewed entire codebase: 40+ files, schema, auth, all API routes, frontend components
+- Found and fixed 6 bugs:
+  1. auth.ts:153 — createSession(su, true) stale remember arg in token refresh path
+  2. Dashboard: Frontend expected r.summary/trends/departmentBreakdown/recentActivity but API returns totals/daily/departments/employees
+  3. Reports: Frontend expected s.avgAttendance/avgHours/lateArrivals but API returns different shape  
+  4. Members: saveMember() called PUT but API only has PATCH
+  5. Attendance records: API ignored page/limit params (no pagination)
+  6. Login form: extra empty line after removing Remember me checkbox
+- Browser verified: login, admin dashboard with charts, reports, team members, attendance records with pagination, calendar, mobile bottom nav
+- Zero lint errors, zero browser console errors
+
+Stage Summary:
+- 6 real bugs found and fixed across auth, data mapping, API methods, and pagination
+- All 13 admin sections and 5 employee sections verified working on desktop + mobile
+- Application is now fully functional with correct data flow

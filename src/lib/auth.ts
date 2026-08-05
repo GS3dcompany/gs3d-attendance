@@ -150,7 +150,7 @@ export async function getSession(req?: Request): Promise<SessionUser | null> {
       const user = await db.user.findUnique({ where: { id: rt.userId } })
       if (user && user.active && !user.deletedAt) {
         const su = await hydrate(user)
-        await createSession(su, true)
+        await createSession(su)
         return su
       }
     }

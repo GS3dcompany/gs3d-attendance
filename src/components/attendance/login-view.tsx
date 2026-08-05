@@ -121,7 +121,6 @@ export function LoginView() {
                     </button>
                   </div>
                 </div>
-
                 {error && <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-sm text-destructive">{error}</div>}
                 <Button type="submit" className="w-full glow-primary" disabled={loading}>
                   {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <LogIn className="h-4 w-4 mr-2" />} Sign in
