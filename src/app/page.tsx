@@ -12,7 +12,6 @@ import { SelfieCapture } from '@/components/attendance/selfie-capture'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -87,7 +86,6 @@ function LoginView() {
   const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [remember, setRemember] = useState(true)
   const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -99,8 +97,8 @@ function LoginView() {
   const [fpLoading, setFpLoading] = useState(false)
   const [demoTk, setDemoTk] = useState<string | null>(null)
 
-  const submit = async (e: React.FormEvent) => { e.preventDefault(); setError(null); setLoading(true); try { await login(email, password, remember) } catch (err: any) { setError(err?.message || 'Login failed') } finally { setLoading(false) } }
-  const quick = async (role: 'admin' | 'employee') => { const c = role === 'admin' ? { email: 'admin@gs3dprinting.com', password: 'admin123' } : { email: 'rahul@gs3dprinting.com', password: 'employee123' }; setEmail(c.email); setPassword(c.password); setError(null); setLoading(true); try { await login(c.email, c.password, remember) } catch (err: any) { setError(err?.message || 'Login failed') } finally { setLoading(false) } }
+  const submit = async (e: React.FormEvent) => { e.preventDefault(); setError(null); setLoading(true); try { await login(email, password) } catch (err: any) { setError(err?.message || 'Login failed') } finally { setLoading(false) } }
+  const quick = async (role: 'admin' | 'employee') => { const c = role === 'admin' ? { email: 'admin@gs3dprinting.com', password: 'admin123' } : { email: 'rahul@gs3dprinting.com', password: 'employee123' }; setEmail(c.email); setPassword(c.password); setError(null); setLoading(true); try { await login(c.email, c.password) } catch (err: any) { setError(err?.message || 'Login failed') } finally { setLoading(false) } }
   const reqReset = async (e: React.FormEvent) => { e.preventDefault(); setFpLoading(true); try { const r = await apiFetch<{ ok: boolean; demo?: { token: string } | null }>('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email: fpEmail }) }); if (r.demo) { setDemoTk(r.demo.token); setFpStep('reset'); toast.info('Reset token generated') } else { setFpStep('done') } } catch (e: any) { toast.error(e?.message) } finally { setFpLoading(false) } }
   const doReset = async (e: React.FormEvent) => { e.preventDefault(); setFpLoading(true); try { await apiFetch('/api/auth/reset-password', { method: 'POST', body: JSON.stringify({ token: fpToken, newPassword: fpNew }) }); setFpStep('done'); toast.success('Password reset') } catch (e: any) { toast.error(e?.message) } finally { setFpLoading(false) } }
   const closeFp = () => { setFpOpen(false); setTimeout(() => { setFpStep('email'); setFpEmail(''); setFpToken(''); setFpNew(''); setDemoTk(null) }, 200) }
@@ -124,7 +122,7 @@ function LoginView() {
                 <form onSubmit={submit} className="space-y-4">
                   <div className="space-y-2"><Label htmlFor="email">Email address</Label><div className="relative"><MailCheck className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input id="email" type="email" autoComplete="username" placeholder="you@gs3dprinting.com" value={email} onChange={e => setEmail(e.target.value)} required disabled={loading} className="pl-10" /></div></div>
                   <div className="space-y-2"><div className="flex items-center justify-between"><Label htmlFor="password">Password</Label><button type="button" onClick={() => setFpOpen(true)} className="text-xs text-primary hover:underline">Forgot password?</button></div><div className="relative"><KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input id="password" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" value={password} onChange={e => setPassword(e.target.value)} required disabled={loading} className="pl-10 pr-10" /><button type="button" onClick={() => setShow(s => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" tabIndex={-1}>{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>
-                  <div className="flex items-center gap-2"><Checkbox id="rem" checked={remember} onCheckedChange={v => setRemember(!!v)} /><Label htmlFor="rem" className="text-sm font-normal cursor-pointer">Remember me</Label></div>
+
                   {error && <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-2.5 text-sm text-destructive flex items-center gap-2"><AlertTriangle className="h-4 w-4 shrink-0" />{error}</motion.div>}
                   <Button type="submit" className="w-full glow-primary" size="lg" disabled={loading}>{loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Signing in\u2026</> : <><LogIn className="h-4 w-4 mr-2" />Sign in</>}</Button>
                 </form>

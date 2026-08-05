@@ -72,27 +72,25 @@ function verifyToken<T = { [k: string]: unknown }>(token: string): T | null {
 }
 
 // ---------- Sessions ----------
-export async function createSession(user: SessionUser, remember = false): Promise<string> {
-  const accessTtl = remember ? SESSION_TTL * 4 : SESSION_TTL
-  const refreshTtl = remember ? REFRESH_TTL * 2 : REFRESH_TTL
-  const access = signToken({ sub: user.id, u: user, typ: 'access' }, accessTtl)
+export async function createSession(user: SessionUser): Promise<string> {
+  const access = signToken({ sub: user.id, u: user, typ: 'access' }, SESSION_TTL)
   const refreshToken = crypto.randomBytes(32).toString('hex')
   const refreshHash = hashToken(refreshToken)
   await db.refreshToken.create({
     data: {
       userId: user.id,
       tokenHash: refreshHash,
-      expiresAt: new Date(Date.now() + refreshTtl * 1000),
+      expiresAt: new Date(Date.now() + REFRESH_TTL * 1000),
     },
   })
   const store = await cookies()
   store.set(SESSION_COOKIE, access, {
     httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production',
-    path: '/', maxAge: accessTtl,
+    path: '/', maxAge: SESSION_TTL,
   })
   store.set(REFRESH_COOKIE, refreshToken, {
     httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production',
-    path: '/', maxAge: refreshTtl,
+    path: '/', maxAge: REFRESH_TTL,
   })
   // Return the access token so the client can use it as a bearer token fallback
   return access

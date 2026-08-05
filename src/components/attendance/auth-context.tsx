@@ -19,7 +19,7 @@ export interface CurrentUser {
 interface AuthCtx {
   user: CurrentUser | null
   loading: boolean
-  login: (email: string, password: string, remember?: boolean) => Promise<CurrentUser>
+  login: (email: string, password: string) => Promise<CurrentUser>
   logout: () => Promise<void>
   refresh: () => Promise<void>
 }
@@ -78,9 +78,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [refresh])
 
-  const login = useCallback(async (email: string, password: string, remember = false) => {
+  const login = useCallback(async (email: string, password: string) => {
     const res = await apiFetch<{ user: CurrentUser; token: string }>('/api/auth/login', {
-      method: 'POST', body: JSON.stringify({ email, password, remember }),
+      method: 'POST', body: JSON.stringify({ email, password }),
     })
     // Store the bearer token for reliable auth across iframe/sandboxed envs
     if (res.token) {

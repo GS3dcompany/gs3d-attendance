@@ -5,7 +5,7 @@ import { apiHandler } from '@/lib/api'
 import { audit, clientIp } from '@/lib/audit'
 
 export const POST = apiHandler(async (req) => {
-  const { email, password, remember } = await req.json().catch(() => ({}))
+  const { email, password } = await req.json().catch(() => ({}))
   if (!email || !password) throw new HttpError(400, 'Email and password are required')
 
   const user = await db.user.findUnique({
@@ -24,7 +24,7 @@ export const POST = apiHandler(async (req) => {
     employeeId: user.employeeId, departmentId: user.departmentId,
     department: user.department?.name ?? null, designation: user.designation?.name ?? null, shiftId: user.shiftId,
   }
-  const token = await createSession(su, !!remember)
+  const token = await createSession(su)
   await db.user.update({ where: { id: user.id }, data: { lastActiveAt: new Date() } })
   await audit('LOGIN', { actorId: user.id, actorName: user.name, ip: clientIp(req) }, `Role: ${user.role}`)
   return NextResponse.json({ user: su, token })

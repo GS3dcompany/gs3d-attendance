@@ -7,7 +7,6 @@ import { Logo } from './logo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { LogIn, Loader2, Eye, EyeOff, ShieldCheck, User, KeyRound, MailCheck } from 'lucide-react'
@@ -18,7 +17,6 @@ export function LoginView() {
   const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [remember, setRemember] = useState(true)
   const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -36,7 +34,7 @@ export function LoginView() {
     e.preventDefault()
     setError(null)
     setLoading(true)
-    try { await login(email, password, remember) }
+    try { await login(email, password) }
     catch (err: any) { setError(err?.message || 'Login failed') }
     finally { setLoading(false) }
   }
@@ -51,7 +49,7 @@ export function LoginView() {
     // Login directly with the credentials (don't wait for state update)
     setError(null)
     setLoading(true)
-    try { await login(creds.email, creds.password, remember) }
+    try { await login(creds.email, creds.password) }
     catch (err: any) { setError(err?.message || 'Login failed') }
     finally { setLoading(false) }
   }
@@ -123,10 +121,7 @@ export function LoginView() {
                     </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Checkbox id="remember" checked={remember} onCheckedChange={(v) => setRemember(!!v)} />
-                  <Label htmlFor="remember" className="text-sm font-normal cursor-pointer">Remember me on this device</Label>
-                </div>
+
                 {error && <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-sm text-destructive">{error}</div>}
                 <Button type="submit" className="w-full glow-primary" disabled={loading}>
                   {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <LogIn className="h-4 w-4 mr-2" />} Sign in
