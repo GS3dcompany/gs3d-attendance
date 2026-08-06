@@ -4,7 +4,6 @@ import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/components/attendance/auth-context'
 import { LogoLockup } from '@/components/attendance/logo'
-import { ThemeToggle } from '@/components/attendance/theme-toggle'
 import { NotificationBell } from '@/components/attendance/notification-bell'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -31,7 +30,7 @@ export function AppShell({ active, onNav, nav, children }: { active: string; onN
         <div className="flex h-14 items-center justify-between gap-3 px-4">
           <LogoLockup height={28} />
           <div className="flex items-center gap-1">
-            <NotificationBell /><ThemeToggle />
+            <NotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger asChild><Button variant="ghost" className="h-9 px-2 gap-2"><Avatar className="h-7 w-7"><AvatarFallback className="bg-primary/15 text-primary text-xs font-semibold">{user ? ini(user.name) : '?'}</AvatarFallback></Avatar><span className="hidden sm:flex flex-col items-start leading-tight"><span className="text-sm font-medium max-w-[120px] truncate">{user?.name}</span><span className="text-[10px] text-muted-foreground">{user?.department || user?.email}</span></span><Badge variant="secondary" className={`hidden sm:inline-flex ${user?.role === 'ADMIN' ? 'bg-primary/15 text-primary border-primary/20' : user?.role === 'FREELANCER' ? 'bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/20' : ''}`}>{user?.role === 'ADMIN' ? 'Admin' : user?.role === 'FREELANCER' ? 'Freelancer' : user?.role === 'MANAGER' ? 'Manager' : 'Employee'}</Badge><ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
