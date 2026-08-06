@@ -945,3 +945,33 @@ Stage Summary:
 - Fix: .zscripts/dev.sh rewritten as infinite production server loop
 - Recover mechanism: `bash /home/z/my-project/recover.sh` for current session
 - Durable mechanism: new dev.sh will survive future container restarts
+
+---
+Task ID: 7
+Agent: main (Z.ai Code)
+Task: PRIORITY BATCH — Uptime + Backup/Restore + Tests
+
+Work Log:
+- STEP 0: Current state report — watchdog.mjs (PID 10918, PPID=1/tini) serving, bun server.js child on port 3000
+- STEP 1: Enhanced watchdog.mjs to v3 with DB snapshot support (every 6h, keep last 10)
+- Updated .zscripts/dev.sh with same snapshot logic for container-restart persistence
+- STEP 2A: Auto snapshots — watchdog takes initial snapshot on boot, prunes old backups keeping last 10
+- STEP 2B: Created GET /api/admin/backup route — admin-only, zips custom.db, streams as download attachment
+- Verified: 200 with admin auth (valid zip), 401 no auth, 403 non-admin, 401 bad token
+- STEP 2C: Created restore-db.sh — extracts zip, validates SQLite, stops server, replaces DB, restarts, verifies
+- Tested restore: 8 users pre → 8 users post, safety backup created automatically
+- STEP 3: Created tests/api.test.ts with 15 tests using bun:test
+- Auth tests (5): login admin/employee, wrong password 401, /me authenticated/null
+- Health tests (4): /api ok, /settings auth, /members admin 200/employee 403
+- Backup tests (5): 401 no auth, 403 non-admin, 401 bad token, 200 valid zip, zip size validation
+- Rate limit test (1): sequential wrong logins → 429
+- All 15 tests pass (0 fail)
+- Installed better-sqlite3 for future use
+- Added "test" script to package.json
+
+Stage Summary:
+- Watchdog v3: self-healing + 6h DB snapshots + auto-prune to 10
+- Backup route: GET /api/admin/backup (admin-only zip download)
+- Restore: restore-db.sh handles zip/db files, safety backup, verify
+- Test suite: 15 tests, all green
+- 5 snapshots in db/backups/

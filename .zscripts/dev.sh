@@ -145,7 +145,32 @@ log_step_start "Production server (self-healing)"
 echo "[SERVER] Entering self-healing server loop..."
 echo "[SERVER] Health check: ${HEALTH_URL} every ${CHECK_INTERVAL}s"
 
+DB_PATH="$PROJECT_DIR/db/custom.db"
+BACKUP_DIR="$PROJECT_DIR/db/backups"
+MAX_BACKUPS=10
+SNAPSHOT_INTERVAL=$((6 * 3600))  # 6 hours
+
+take_snapshot() {
+    [ -f "$DB_PATH" ] || return 0
+    mkdir -p "$BACKUP_DIR"
+    local stamp
+    stamp=$(date -u '+%Y%m%d-%H%M')
+    local dest="$BACKUP_DIR/attendance-${stamp}.db"
+    cp "$DB_PATH" "$dest"
+    # Prune old backups (keep last MAX_BACKUPS by modification time)
+    local count
+    count=$(ls -1t "$BACKUP_DIR"/attendance-*.db 2>/dev/null | wc -l)
+    if [ "$count" -gt "$MAX_BACKUPS" ]; then
+        ls -1t "$BACKUP_DIR"/attendance-*.db | tail -n +$((MAX_BACKUPS + 1)) | xargs rm -f 2>/dev/null || true
+    fi
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] DB snapshot: ${dest} ($(stat -c%s "$dest" 2>/dev/null || echo '?') bytes)"
+}
+
 consecutive_fails=0
+last_snapshot=$(date +%s)
+
+# Initial snapshot on boot
+take_snapshot
 
 while true; do
     # Kill any leftover process on port 3000
@@ -190,9 +215,17 @@ while true; do
         continue
     fi
 
-    # Health monitoring loop
+    # Health monitoring + snapshot loop
     while kill -0 "$SERVER_PID" 2>/dev/null; do
         sleep "$CHECK_INTERVAL"
+        # Periodic snapshot
+        local now elapsed
+        now=$(date +%s)
+        elapsed=$((now - last_snapshot))
+        if [ "$elapsed" -ge "$SNAPSHOT_INTERVAL" ]; then
+            take_snapshot
+            last_snapshot=$now
+        fi
         if curl -s -o /dev/null -w "%{http_code}" --max-time 3 "$HEALTH_URL" 2>/dev/null | grep -q "200"; then
             continue  # healthy
         fi

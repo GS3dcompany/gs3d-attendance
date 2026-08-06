@@ -1,23 +1,30 @@
 #!/usr/bin/env node
-// GS3D Attendance — Self-Healing Watchdog
-// Starts the production server, monitors health, and auto-restarts on failure.
-// All environment variables are embedded — no .env dependency.
-// Survives terminal detach (run via: nohup node watchdog.mjs &>/dev/null &)
+// GS3D Attendance — Self-Healing Watchdog v3
+// Starts the production server, monitors health, auto-restarts on failure,
+// and takes periodic DB snapshots (every 6h, keeps last 10).
 //
-// START AFTER CONTAINER RESTART:
-//   node /home/z/my-project/watchdog.mjs &
+// All environment variables are embedded — no .env dependency.
+// Survives terminal detach (reparented to tini/init).
+//
+// START:   node /home/z/my-project/watchdog.mjs &
+// RECOVER: bash /home/z/my-project/recover.sh
 
 import { spawn } from 'child_process';
-import { writeFileSync, appendFileSync, existsSync } from 'fs';
+import { writeFileSync, appendFileSync, existsSync, copyFileSync, mkdirSync, readdirSync, unlinkSync, statSync } from 'fs';
+import { join } from 'path';
 
 const PROJECT = '/home/z/my-project';
 const LOG = `${PROJECT}/watchdog.log`;
 const BUILD_DIR = `${PROJECT}/.next/standalone`;
+const DB_PATH = `${PROJECT}/db/custom.db`;
+const BACKUP_DIR = `${PROJECT}/db/backups`;
 const HEALTH_URL = 'http://localhost:3000/api';
-const CHECK_INTERVAL = 20_000;   // 20s between health checks
-const STARTUP_TIMEOUT = 45_000; // 45s to become healthy
-const FAIL_COOLDOWN = 5_000;     // 5s between restart attempts
-const MAX_FAILS = 10;            // after 10 consecutive fails, pause 60s
+const CHECK_INTERVAL = 20_000;     // 20s between health checks
+const SNAPSHOT_INTERVAL = 6 * 3600_000; // 6h between DB snapshots
+const STARTUP_TIMEOUT = 45_000;    // 45s to become healthy
+const FAIL_COOLDOWN = 5_000;       // 5s between restart attempts
+const MAX_FAILS = 10;              // after 10 consecutive fails, pause 60s
+const MAX_BACKUPS = 10;            // keep last N snapshots
 
 // ── Embedded environment (survives .env wipes on container restart) ──
 const ENV = {
@@ -34,12 +41,10 @@ function log(msg) {
   const ts = new Date().toISOString();
   const line = `[${ts}] ${msg}\n`;
   appendFileSync(LOG, line);
-  // Also stdout for the foreground operator to see
   try { process.stdout.write(line); } catch {}
 }
 
 function ensureEnv() {
-  // Always write .env so prisma & other tools pick it up
   const envStr = Object.entries(ENV).map(([k, v]) => `${k}=${v}`).join('\n') + '\n';
   writeFileSync(`${PROJECT}/.env`, envStr);
 }
@@ -65,7 +70,6 @@ function waitForServer(child) {
     let resolved = false;
     const ticks = Math.floor(STARTUP_TIMEOUT / 2000);
     let i = 0;
-
     const check = async () => {
       if (resolved || child.exitCode !== null) {
         if (!resolved) { resolved = true; resolve(false); }
@@ -73,11 +77,7 @@ function waitForServer(child) {
       }
       i++;
       const ok = await checkHealth();
-      if (ok) {
-        resolved = true;
-        resolve(true);
-        return;
-      }
+      if (ok) { resolved = true; resolve(true); return; }
       if (i < ticks) setTimeout(check, 2000);
       else { resolved = true; resolve(false); }
     };
@@ -85,12 +85,42 @@ function waitForServer(child) {
   });
 }
 
+// ── DB Snapshot ──
+function takeSnapshot() {
+  if (!existsSync(DB_PATH)) {
+    log('Snapshot skipped: DB file not found');
+    return;
+  }
+  try {
+    mkdirSync(BACKUP_DIR, { recursive: true });
+    const now = new Date();
+    const stamp = now.toISOString().replace(/[-:T]/g, '').slice(0, 13); // YYYYMMDD-HHMM
+    const dest = join(BACKUP_DIR, `attendance-${stamp}.db`);
+    copyFileSync(DB_PATH, dest);
+
+    // Prune old backups (keep last MAX_BACKUPS)
+    try {
+      const files = readdirSync(BACKUP_DIR)
+        .filter(f => f.startsWith('attendance-') && f.endsWith('.db'))
+        .map(f => ({ name: f, mtime: statSync(join(BACKUP_DIR, f)).mtimeMs }))
+        .sort((a, b) => b.mtime - a.mtime);
+      for (let i = MAX_BACKUPS; i < files.length; i++) {
+        unlinkSync(join(BACKUP_DIR, files[i].name));
+      }
+    } catch (_) { /* non-critical */ }
+
+    const size = statSync(dest).size;
+    log(`DB snapshot: ${dest} (${Math.round(size / 1024)}KB)`);
+  } catch (err) {
+    log(`Snapshot FAILED: ${err.message}`);
+  }
+}
+
 async function startServer() {
   ensureEnv();
 
   if (!existsSync(`${BUILD_DIR}/server.js`)) {
-    log('FATAL: No production build found.');
-    log('  Run: cd ' + PROJECT + ' && bun run build');
+    log('FATAL: No production build found. Run: cd ' + PROJECT + ' && bun run build');
     return null;
   }
 
@@ -100,7 +130,6 @@ async function startServer() {
     env: { ...process.env, ...ENV },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-
   child.stdout.on('data', d => { try { process.stdout.write(d); } catch {} });
   child.stderr.on('data', d => { try { process.stderr.write(d); } catch {} });
 
@@ -113,9 +142,13 @@ async function startServer() {
 
 async function main() {
   log('═══════════════════════════════════════');
-  log('  GS3D Attendance Watchdog v2');
+  log('  GS3D Attendance Watchdog v3');
   log('  Health: ' + HEALTH_URL + ' every ' + CHECK_INTERVAL + 'ms');
+  log('  Snapshots: every ' + (SNAPSHOT_INTERVAL / 3600000) + 'h (keep last ' + MAX_BACKUPS + ')');
   log('═══════════════════════════════════════');
+
+  // Take initial snapshot on startup
+  takeSnapshot();
 
   let child = await startServer();
   if (!child) {
@@ -126,16 +159,23 @@ async function main() {
   let failCount = 0;
   let restarting = false;
 
-  // ── Periodic health check ──
+  // ── Periodic health check + snapshot ──
+  let lastSnapshot = Date.now();
+
   setInterval(async () => {
     if (restarting) return;
+
+    // Take snapshot every SNAPSHOT_INTERVAL
+    if (Date.now() - lastSnapshot >= SNAPSHOT_INTERVAL) {
+      takeSnapshot();
+      lastSnapshot = Date.now();
+    }
 
     if (child && child.exitCode === null) {
       const ok = await checkHealth();
       if (ok) { failCount = 0; return; }
       log('Health check FAILED — killing stale server...');
       try { child.kill('SIGTERM'); } catch {}
-      // Wait for graceful exit
       await new Promise(r => {
         const t = setTimeout(() => r(), 3000);
         child.on('exit', () => { clearTimeout(t); r(); });
@@ -180,12 +220,8 @@ async function main() {
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('uncaughtException', (e) => {
-    log('Uncaught exception: ' + e.message);
-  });
-  process.on('unhandledRejection', (r) => {
-    log('Unhandled rejection: ' + r);
-  });
+  process.on('uncaughtException', (e) => { log('Uncaught exception: ' + e.message); });
+  process.on('unhandledRejection', (r) => { log('Unhandled rejection: ' + r); });
 }
 
 main().catch(e => {
