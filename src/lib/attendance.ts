@@ -54,20 +54,24 @@ export function calcWorkHours(checkIn: string | null, checkOut: string | null): 
 }
 
 export function calcLateMinutes(checkIn: string | null, cfg: CalcInput): number {
-  if (!checkIn) return 0
+  if (!checkIn || !cfg.officeStart) return 0
   const d = new Date(checkIn)
   const start = new Date(d)
-  const [sh, sm] = cfg.officeStart.split(':').map(Number)
-  start.setHours(sh, sm + cfg.lateThresholdMin, 0, 0)
+  const parts = cfg.officeStart.split(':')
+  const sh = Number(parts[0]) || 0
+  const sm = Number(parts[1]) || 0
+  start.setHours(sh, sm + (cfg.lateThresholdMin || 0), 0, 0)
   const diff = (d.getTime() - start.getTime()) / 60000
   return diff > 0 ? Math.round(diff) : 0
 }
 
 export function calcEarlyExitMinutes(checkOut: string | null, cfg: CalcInput): number {
-  if (!checkOut) return 0
+  if (!checkOut || !cfg.officeEnd) return 0
   const d = new Date(checkOut)
   const end = new Date(d)
-  const [eh, em] = cfg.officeEnd.split(':').map(Number)
+  const parts = cfg.officeEnd.split(':')
+  const eh = Number(parts[0]) || 0
+  const em = Number(parts[1]) || 0
   end.setHours(eh, em, 0, 0)
   const diff = (end.getTime() - d.getTime()) / 60000
   return diff > 0 ? Math.round(diff) : 0
@@ -86,9 +90,11 @@ export function calcStatus(
   if (!checkIn) return 'ABSENT'
   const late = calcLateMinutes(checkIn, cfg)
   const hours = calcWorkHours(checkIn, checkOut)
-  if (hours !== null && hours < cfg.halfDayHours) return 'HALF_DAY'
+  const halfDay = cfg.halfDayHours || 5
+  const overtimeAfter = cfg.overtimeAfterHours || 9
+  if (hours !== null && hours < halfDay) return 'HALF_DAY'
   if (late > 0) return 'LATE'
-  if (hours !== null && hours > cfg.overtimeAfterHours) return 'OVERTIME'
+  if (hours !== null && hours > overtimeAfter) return 'OVERTIME'
   return 'PRESENT'
 }
 

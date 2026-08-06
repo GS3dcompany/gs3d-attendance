@@ -54,9 +54,9 @@ export const POST = apiHandler(async (req) => {
   }
 
   const calcInput: CalcInput = {
-    officeStart: cfg.officeStart, officeEnd: cfg.officeEnd,
-    lateThresholdMin: cfg.lateThresholdMin, halfDayHours: cfg.halfDayHours,
-    fullDayHours: cfg.fullDayHours, overtimeAfterHours: cfg.overtimeAfterHours,
+    officeStart: cfg.officeStart || '09:00', officeEnd: cfg.officeEnd || '18:00',
+    lateThresholdMin: cfg.lateThresholdMin || 0, halfDayHours: cfg.halfDayHours || 5,
+    fullDayHours: cfg.fullDayHours || 8, overtimeAfterHours: cfg.overtimeAfterHours || 9,
   }
   const workHours = calcWorkHours(existing.checkIn, now)
   const overtimeHours = calcOvertimeHours(existing.checkIn, now, workHours, calcInput)

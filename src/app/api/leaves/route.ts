@@ -34,8 +34,51 @@ export const POST = apiHandler(async (req) => {
   const session = await requireUser(req)
   const { type, fromDate, toDate, reason } = await req.json().catch(() => ({}))
   if (!type || !fromDate || !toDate || !reason) throw new HttpError(400, 'All fields are required')
+
+  // Validate type
   const valid = ['CASUAL', 'SICK', 'PAID', 'EARNED']
   if (!valid.includes(type)) throw new HttpError(400, 'Invalid leave type')
+
+  // Validate date format (YYYY-MM-DD)
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/
+  if (!dateRe.test(fromDate) || !dateRe.test(toDate)) {
+    throw new HttpError(400, 'Dates must be in YYYY-MM-DD format')
+  }
+
+  const from = new Date(fromDate)
+  const to = new Date(toDate)
+
+  // Validate date range
+  if (from > to) {
+    throw new HttpError(400, 'Start date cannot be after end date')
+  }
+
+  // Reject leave applications starting in the past
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  if (from < today) {
+    throw new HttpError(400, 'Cannot apply for leave starting in the past')
+  }
+
+  // Calculate working days requested (respecting weekends — using default work week)
+  const workDays = [1, 2, 3, 4, 5] // Mon-Fri by default
+  let requestedDays = 0
+  for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+    if (workDays.includes(d.getDay())) requestedDays++
+  }
+  // At least 1 day even if the range falls on weekends
+  requestedDays = Math.max(1, requestedDays)
+
+  // Check remaining leave balance
+  const year = from.getFullYear()
+  const balance = await db.leaveBalance.findUnique({ where: { userId_year: { userId: session.id, year } } })
+  if (balance) {
+    const field = type === 'CASUAL' ? 'casual' : type === 'SICK' ? 'sick' : type === 'PAID' ? 'paid' : 'earned'
+    const remaining = (balance as any)[field] as number
+    if (remaining < requestedDays) {
+      throw new HttpError(400, `Insufficient ${type.toLowerCase()} leave balance. You have ${remaining} day(s) remaining but requested ${requestedDays} day(s).`)
+    }
+  }
 
   const lr = await db.leaveRequest.create({ data: { userId: session.id, type, fromDate, toDate, reason } })
   // Notify admins

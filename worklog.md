@@ -815,3 +815,37 @@ Stage Summary:
 - Security headers: all 5 headers present on every response — VERIFIED via curl
 - CSP: login page renders correctly with zero console errors under new CSP — VERIFIED via agent-browser
 - Files changed: src/lib/auth.ts, next.config.ts, src/app/api/auth/forgot-password/route.ts, src/app/api/auth/reset-password/route.ts, src/app/api/auth/change-password/route.ts, src/app/api/members/route.ts, src/app/api/members/[id]/route.ts, src/app/api/members/[id]/reset-password/route.ts
+
+---
+Task ID: PRIORITY-4-BUSINESS-LOGIC-CORRECTNESS
+Agent: Main Agent
+Task: Fix leave validation, audit freelancer hourly logic, fix attendance edge cases
+
+Work Log:
+- LEAVE VALIDATION (src/app/api/leaves/route.ts POST):
+  - Added fromDate <= toDate validation (400 "Start date cannot be after end date")
+  - Added past-date rejection (400 "Cannot apply for leave starting in the past")
+  - Added YYYY-MM-DD format validation (400 "Dates must be in YYYY-MM-DD format")
+  - Added remaining balance check against LeaveBalance before accepting request
+  - Calculates working days (Mon-Fri) within the date range for balance comparison
+- FREELANCER HOURLY AUDIT — all CORRECT, no fixes needed:
+  - calcWorkHours: uses full ISO timestamps, handles overnight shifts correctly (e.g., 22:00→06:00 = 8h)
+  - calcOvertimeHours: workHours > overtimeAfterHours threshold — correct
+  - Payroll freelancer: hourlyRate × totalHours — correct math
+  - Payroll MONTHLY: baseSalary - (dailyRate × leave/absent days) + overtimePay — correct
+  - calcLateMinutes/calcEarlyExitMinutes: uses config officeStart/officeEnd with lateThresholdMin
+- ATTENDANCE EDGE CASES (src/app/api/attendance/check-in/route.ts):
+  - Fixed TOCTOU race condition: replaced upsert(create+update) with create-only + P2002 unique constraint catch
+  - If imported record exists without checkIn, uses targeted update (not blanket upsert)
+  - Added defensive defaults to CalcInput construction in check-in and check-out (officeStart||'09:00', etc.)
+- DEFENSIVE DEFAULTS (src/lib/attendance.ts):
+  - calcLateMinutes: guard for empty officeStart, parse parts individually with ||0 fallback
+  - calcEarlyExitMinutes: same defensive parsing for officeEnd
+  - calcStatus: local halfDay/overtimeAfter fallbacks (||5, ||9)
+- Verified: lint clean, build successful, server UP, login page renders, all leave validation tests pass
+
+Stage Summary:
+- Leave: 4 validation rules added (date order, past date, format, balance cap) — VERIFIED with 4 test cases
+- Freelancer hourly: fully audited, all math correct, no changes needed
+- Attendance: fixed TOCTOU race on double check-in, added defensive config defaults
+- Files changed: src/app/api/leaves/route.ts, src/app/api/attendance/check-in/route.ts, src/app/api/attendance/check-out/route.ts, src/lib/attendance.ts

@@ -73,9 +73,9 @@ export const POST = apiHandler(async (req) => {
   }
 
   const calcInput: CalcInput = {
-    officeStart: cfg.officeStart, officeEnd: cfg.officeEnd,
-    lateThresholdMin: cfg.lateThresholdMin, halfDayHours: cfg.halfDayHours,
-    fullDayHours: cfg.fullDayHours, overtimeAfterHours: cfg.overtimeAfterHours,
+    officeStart: cfg.officeStart || '09:00', officeEnd: cfg.officeEnd || '18:00',
+    lateThresholdMin: cfg.lateThresholdMin || 0, halfDayHours: cfg.halfDayHours || 5,
+    fullDayHours: cfg.fullDayHours || 8, overtimeAfterHours: cfg.overtimeAfterHours || 9,
   }
   const status = mode === 'WFH' ? 'WFH' : calcStatus(now, null, calcInput)
   const lateMinutes = calcLateMinutes(now, calcInput)
@@ -83,21 +83,39 @@ export const POST = apiHandler(async (req) => {
   // Check for existing check-in (prevents TOCTOU race — face verification
   // takes 5-10s, during which a parallel request could also pass)
   const existing = await db.attendance.findUnique({ where: { userId_date: { userId: session.id, date: key } } })
-  if (existing && existing.checkIn) throw new HttpError(409, 'You have already checked in today')
+  if (existing?.checkIn) throw new HttpError(409, 'You have already checked in today')
 
-  const record = await db.attendance.upsert({
-    where: { userId_date: { userId: session.id, date: key } },
-    create: {
-      userId: session.id, date: key, checkIn: now, selfieIn: selfie, status, source: 'SELFIE',
-      inLat: lat ?? null, inLng: lng ?? null, inAccuracy: accuracy ?? null, inIp: ip, inBrowser: browser, inDevice: device,
-      lateMinutes, faceVerifiedIn: faceVerified, faceScoreIn: faceScore,
-    },
-    update: {
-      checkIn: now, selfieIn: selfie, status, source: 'SELFIE',
-      inLat: lat ?? null, inLng: lng ?? null, inAccuracy: accuracy ?? null, inIp: ip, inBrowser: browser, inDevice: device,
-      lateMinutes, faceVerifiedIn: faceVerified, faceScoreIn: faceScore,
-    },
-  })
+  // Use create-only (not upsert) to prevent a TOCTOU race from overwriting
+  // an earlier check-in. If the unique constraint is violated, we know another
+  // request checked in first → return 409.
+  let record
+  if (existing && !existing.checkIn) {
+    // Imported record exists without a check-in — update it
+    record = await db.attendance.update({
+      where: { id: existing.id },
+      data: {
+        checkIn: now, selfieIn: selfie, status, source: 'SELFIE',
+        inLat: lat ?? null, inLng: lng ?? null, inAccuracy: accuracy ?? null, inIp: ip, inBrowser: browser, inDevice: device,
+        lateMinutes, faceVerifiedIn: faceVerified, faceScoreIn: faceScore,
+      },
+    })
+  } else {
+    try {
+      record = await db.attendance.create({
+        data: {
+          userId: session.id, date: key, checkIn: now, selfieIn: selfie, status, source: 'SELFIE',
+          inLat: lat ?? null, inLng: lng ?? null, inAccuracy: accuracy ?? null, inIp: ip, inBrowser: browser, inDevice: device,
+          lateMinutes, faceVerifiedIn: faceVerified, faceScoreIn: faceScore,
+        },
+      })
+    } catch (e: any) {
+      // P2002 = Unique constraint violation → another request won the race
+      if (e?.code === 'P2002') {
+        throw new HttpError(409, 'You have already checked in today')
+      }
+      throw e
+    }
+  }
 
   await audit('CHECK_IN', { actorId: session.id, actorName: session.name, ip }, `${key} ${formatTime(now)} lat=${lat ?? 'n/a'} face=${faceVerified ? `OK(${faceScore})` : 'skip'}${autoRegistered ? ' [auto-registered]' : ''}`, 'ATTENDANCE', record.id)
   await notify(session.id, 'Checked in successfully', `You checked in at ${formatTime(now)}${lateMinutes > 0 ? ` (${lateMinutes}m late)` : ''}.${faceVerified ? ' Face verified.' : ''}`, 'ATTENDANCE')
