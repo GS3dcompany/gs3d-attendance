@@ -696,3 +696,26 @@ Stage Summary:
 - Unicode escape sequences fixed across 4 files (page.tsx, LoginView.tsx, AppShell.tsx, PayrollPage.tsx)
 - HOURLY and PROJECT salary types now restricted to FREELANCER role in both frontend (disabled cards) and backend (API validation)
 - Server running stable after compilation
+---
+Task ID: 3
+Agent: Main Agent
+Task: Fix server dying permanently — production build approach
+
+Work Log:
+- Diagnosed root cause: dev mode webpack/turbopack compilation uses 1GB+ RSS causing OOM kills on 3.9GB container
+- Switched from dev mode to production build (standalone output)
+- Added SESSION_SECRET, NEXTAUTH_SECRET, NEXTAUTH_URL to .env
+- Updated next.config.ts: turbopack: {} (empty config), reactStrictMode: false
+- Built production bundle successfully with `bun run build`
+- Production server uses only ~138MB RSS vs 1GB+ in dev mode
+- Created run_forever.sh (auto-restart loop), healthcheck.sh (cron backup), watchdog.sh
+- The key insight: background processes die when Bash tool session ends unless kept alive with `tail -f` or `wait`
+- Server running stable at HTTP 200, 138MB RSS
+
+Stage Summary:
+- Server is now running in production mode (pre-built standalone)
+- Memory usage: ~138MB (was 1GB+ in dev mode)  
+- Auto-restart via run_forever.sh (infinite loop)
+- Backup: healthcheck.sh for cron-based restart
+- `bun run dev` now points to production server via start.sh
+- To apply code changes: run `bun run build` then restart server
