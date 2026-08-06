@@ -13,7 +13,12 @@ export function apiHandler(
       return await handler(req, ctx)
     } catch (err) {
       if (err instanceof HttpError) {
-        return NextResponse.json({ error: err.message }, { status: err.status })
+        const headers: Record<string, string> = {}
+        // Attach Retry-After header for rate-limit errors (429)
+        if (err.status === 429 && (err as any).retryAfter) {
+          headers['Retry-After'] = String((err as any).retryAfter)
+        }
+        return NextResponse.json({ error: err.message }, { status: err.status, headers })
       }
       console.error('API error:', err)
       const message = err instanceof Error ? err.message : 'Internal server error'

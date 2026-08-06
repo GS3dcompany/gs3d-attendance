@@ -745,3 +745,41 @@ Stage Summary:
 - Key: Node.js watchdog survives Bash session drops because the event loop keeps the process alive
 - TECH_DEBT.md updated with full infrastructure documentation
 - Files created/modified: watchdog.mjs, recover.sh, TECH_DEBT.md, worklog.md
+
+---
+Task ID: PRIORITY-2-SECURITY-BATCH
+Agent: Main Agent
+Task: Implement three high-tier security features: rate limiting, refresh token rotation, sessionVersion propagation
+
+Work Log:
+- Added `sessionVersion Int @default(0)` to User model in prisma/schema.prisma
+- Added `tokenFamily String @default("")` + `@@index([tokenFamily])` to RefreshToken model
+- Ran `bun run db:push` to sync schema with SQLite
+- Created `src/lib/rate-limit.ts` — in-memory sliding window rate limiter with:
+  - Configurable maxRequests/windowMs per IP+endpoint
+  - Auto-attach Retry-After header via HttpError.retryAfter
+  - Background prune of stale buckets every 5 minutes
+- Rewrote `src/lib/auth.ts` with:
+  - `createSession(user, sessionVersion, existingFamily?)` — embeds sv in token, supports token family
+  - `validateAccessToken()` — checks sessionVersion against user's current version
+  - `rotateRefreshToken()` — revokes old token, issues new in same family
+  - `revokeTokenFamily()` — kills all tokens in a family (reuse detection)
+  - `getSession()` — full rotation path: old token revoked → new issued → reuse detected → family killed
+  - `getSessionFromRequest()` — bearer token path also validates sv
+  - `bumpSessionVersion(userId)` — exported helper for callers
+- Updated `src/lib/api.ts` — apiHandler auto-attaches Retry-After header for 429 errors
+- Updated `src/app/api/auth/login/route.ts` — added rateLimitByIp, passes sessionVersion to createSession
+- Updated `src/app/api/auth/forgot-password/route.ts` — added rateLimitByIp
+- Updated `src/app/api/auth/reset-password/route.ts` — added rateLimitByIp + bumpSessionVersion
+- Updated `src/app/api/auth/change-password/route.ts` — added bumpSessionVersion after password change
+- Updated `src/app/api/members/[id]/route.ts` — bumpSessionVersion on role change, active toggle, and soft delete
+- Built production bundle: `NODE_OPTIONS="--max-old-space-size=4096" bun run build`
+- Restarted watchdog.mjs, verified server UP (HTTP 200)
+
+Stage Summary:
+- Rate limiting: 5 attempts per IP per 15 min on login/forgot-password/reset-password, returns 429 with Retry-After header — VERIFIED
+- Refresh token rotation: every refresh revokes old token, issues new one in same family; reuse detection kills entire family — IMPLEMENTED
+- SessionVersion: embedded in access token as `sv`, validated on every request; bump on role change/active toggle/deactivation/password change/reset — IMPLEMENTED
+- Files changed: prisma/schema.prisma, src/lib/rate-limit.ts (new), src/lib/auth.ts, src/lib/api.ts, 5 API route files
+- Build: successful (36 routes compiled)
+- Server: UP and verified via /api (HTTP 200) and / (HTTP 200)

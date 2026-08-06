@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireAdmin, HttpError } from '@/lib/auth'
+import { requireAdmin, HttpError, bumpSessionVersion } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 import { audit, clientIp } from '@/lib/audit'
 
@@ -17,6 +17,8 @@ export const DELETE = apiHandler(async (req, { params }) => {
     if (adminCount <= 1) throw new HttpError(400, 'Cannot delete the last admin account')
   }
   await db.user.update({ where: { id }, data: { deletedAt: new Date(), active: false } })
+  // Bump sessionVersion → immediately invalidate the deleted user's tokens
+  await bumpSessionVersion(id)
   await audit('MEMBER_DELETE', { actorId: session.id, actorName: session.name, ip: clientIp(req) }, `${user.name} (${user.email})`, 'USER', id)
   return NextResponse.json({ ok: true })
 })
@@ -55,6 +57,10 @@ export const PATCH = apiHandler(async (req, { params }) => {
     ...(typeof body.baseSalary === 'number' && body.baseSalary >= 0 ? { baseSalary: body.baseSalary } : {}),
     ...(typeof body.projectRate === 'number' && body.projectRate >= 0 ? { projectRate: body.projectRate } : {}),
   }})
+  // Bump sessionVersion if role or active status changed → invalidate existing tokens
+  if (newRole || (typeof body.active === 'boolean' && body.active !== user.active)) {
+    await bumpSessionVersion(id)
+  }
   await audit('MEMBER_UPDATE', { actorId: session.id, actorName: session.name, ip: clientIp(req) }, `${user.name}`, 'USER', id)
   return NextResponse.json({ ok: true })
 })

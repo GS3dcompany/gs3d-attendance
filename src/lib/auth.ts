@@ -24,6 +24,7 @@ export interface SessionUser {
   department: string | null
   designation: string | null
   shiftId: string | null
+  sv?: number // sessionVersion — embedded in token for immediate revocation
 }
 
 // ---------- Password hashing (scrypt) ----------
@@ -45,6 +46,13 @@ export async function verifyPassword(password: string, stored: string): Promise<
 }
 
 // ---------- Tokens ----------
+interface AccessPayload {
+  sub: string
+  u: SessionUser
+  typ: string
+  exp: number
+}
+
 function signToken(payload: { [k: string]: unknown }, ttl: number): string {
   const body = { ...payload, exp: Date.now() + ttl * 1000 }
   const b = Buffer.from(JSON.stringify(body)).toString('base64url')
@@ -72,17 +80,35 @@ function verifyToken<T = { [k: string]: unknown }>(token: string): T | null {
 }
 
 // ---------- Sessions ----------
-export async function createSession(user: SessionUser): Promise<string> {
-  const access = signToken({ sub: user.id, u: user, typ: 'access' }, SESSION_TTL)
+
+/**
+ * Create a new session with access + refresh tokens.
+ * If `existingFamily` is provided, the new refresh token joins that family (for rotation).
+ * Otherwise, a new family is generated (fresh login).
+ */
+export async function createSession(
+  user: SessionUser,
+  sessionVersion: number = 0,
+  existingFamily?: string,
+): Promise<string> {
+  // Embed sessionVersion in the access token for immediate invalidation
+  const userWithSv = { ...user, sv: sessionVersion }
+  const access = signToken({ sub: user.id, u: userWithSv, typ: 'access' }, SESSION_TTL)
+
+  // Generate refresh token
   const refreshToken = crypto.randomBytes(32).toString('hex')
   const refreshHash = hashToken(refreshToken)
+  const family = existingFamily || crypto.randomUUID()
+
   await db.refreshToken.create({
     data: {
       userId: user.id,
       tokenHash: refreshHash,
+      tokenFamily: family,
       expiresAt: new Date(Date.now() + REFRESH_TTL * 1000),
     },
   })
+
   const store = await cookies()
   store.set(SESSION_COOKIE, access, {
     httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production',
@@ -92,7 +118,7 @@ export async function createSession(user: SessionUser): Promise<string> {
     httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production',
     path: '/', maxAge: REFRESH_TTL,
   })
-  // Return the access token so the client can use it as a bearer token fallback
+
   return access
 }
 
@@ -105,10 +131,28 @@ export async function destroySession() {
   const refresh = store.get(REFRESH_COOKIE)?.value
   if (refresh) {
     const hash = hashToken(refresh)
+    // Revoke the specific token
     await db.refreshToken.updateMany({ where: { tokenHash: hash }, data: { revokedAt: new Date() } }).catch(() => {})
   }
   store.delete(SESSION_COOKIE)
   store.delete(REFRESH_COOKIE)
+}
+
+/**
+ * Validate an access token and check sessionVersion against the user's current version.
+ * Returns null if the token is invalid, expired, or the sessionVersion is stale.
+ */
+async function validateAccessToken(payload: AccessPayload): Promise<SessionUser | null> {
+  if (!payload?.u) return null
+  const user = await db.user.findUnique({ where: { id: payload.u.id } })
+  if (!user || !user.active || user.deletedAt) return null
+
+  // sessionVersion check — if the token's version is older than the user's current,
+  // the token was issued before a role change / deactivation / password reset → reject
+  const tokenSv = (payload.u as any).sv ?? 0
+  if (tokenSv < user.sessionVersion) return null
+
+  return hydrate(user)
 }
 
 export async function getSessionFromRequest(req: Request): Promise<SessionUser | null> {
@@ -116,13 +160,54 @@ export async function getSessionFromRequest(req: Request): Promise<SessionUser |
   const authHeader = req.headers.get('authorization')
   if (authHeader?.startsWith('Bearer ')) {
     const token = authHeader.slice(7)
-    const payload = verifyToken<{ sub: string; u: SessionUser; typ: string }>(token)
-    if (payload?.u) {
-      const user = await db.user.findUnique({ where: { id: payload.u.id } })
-      if (user && user.active && !user.deletedAt) return hydrate(user)
+    const payload = verifyToken<AccessPayload>(token)
+    if (payload) {
+      return validateAccessToken(payload)
     }
   }
   return null
+}
+
+/**
+ * Revoke all refresh tokens in a family (reuse detection / full session kill).
+ */
+async function revokeTokenFamily(family: string) {
+  if (!family) return
+  await db.refreshToken.updateMany({
+    where: { tokenFamily: family, revokedAt: null },
+    data: { revokedAt: new Date() },
+  }).catch(() => {})
+}
+
+/**
+ * Rotate a refresh token: revoke the old one and issue a new one in the same family.
+ * Called during transparent refresh in getSession().
+ */
+async function rotateRefreshToken(oldHash: string, userId: string, family: string) {
+  // Revoke the presented (old) token
+  await db.refreshToken.updateMany({
+    where: { tokenHash: oldHash },
+    data: { revokedAt: new Date() },
+  }).catch(() => {})
+
+  // Issue a new refresh token in the same family
+  const newToken = crypto.randomBytes(32).toString('hex')
+  const newHash = hashToken(newToken)
+
+  await db.refreshToken.create({
+    data: {
+      userId,
+      tokenHash: newHash,
+      tokenFamily: family,
+      expiresAt: new Date(Date.now() + REFRESH_TTL * 1000),
+    },
+  })
+
+  const store = await cookies()
+  store.set(REFRESH_COOKIE, newToken, {
+    httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production',
+    path: '/', maxAge: REFRESH_TTL,
+  })
 }
 
 export async function getSession(req?: Request): Promise<SessionUser | null> {
@@ -131,31 +216,58 @@ export async function getSession(req?: Request): Promise<SessionUser | null> {
     const fromReq = await getSessionFromRequest(req)
     if (fromReq) return fromReq
   }
-  // Then try cookies
+  // Then try session cookie
   const store = await cookies()
   const token = store.get(SESSION_COOKIE)?.value
   if (token) {
-    const payload = verifyToken<{ sub: string; u: SessionUser; typ: string }>(token)
-    if (payload?.u) {
-      const user = await db.user.findUnique({ where: { id: payload.u.id } })
-      if (user && user.active && !user.deletedAt) return hydrate(user)
+    const payload = verifyToken<AccessPayload>(token)
+    if (payload) {
+      const su = await validateAccessToken(payload)
+      if (su) return su
     }
   }
-  // Try refresh
+
+  // ---- Refresh token path (with rotation + reuse detection) ----
   const refresh = store.get(REFRESH_COOKIE)?.value
-  if (refresh) {
-    const hash = hashToken(refresh)
-    const rt = await db.refreshToken.findUnique({ where: { tokenHash: hash } })
-    if (rt && !rt.revokedAt && rt.expiresAt > new Date()) {
-      const user = await db.user.findUnique({ where: { id: rt.userId } })
-      if (user && user.active && !user.deletedAt) {
-        const su = await hydrate(user)
-        await createSession(su)
-        return su
-      }
-    }
+  if (!refresh) return null
+
+  const hash = hashToken(refresh)
+  const rt = await db.refreshToken.findUnique({ where: { tokenHash: hash } })
+
+  // Token not found or expired → no session
+  if (!rt || rt.expiresAt <= new Date()) return null
+
+  // REUSE DETECTION: if the token is already revoked, someone else used it before us
+  if (rt.revokedAt) {
+    console.warn(`[auth] Refresh token reuse detected (family=${rt.tokenFamily}, userId=${rt.userId})`)
+    // Revoke the entire token family to kill the session
+    await revokeTokenFamily(rt.tokenFamily)
+    // Clear cookies
+    store.delete(SESSION_COOKIE)
+    store.delete(REFRESH_COOKIE)
+    return null
   }
-  return null
+
+  // Normal rotation path: token is valid, not revoked
+  const user = await db.user.findUnique({ where: { id: rt.userId } })
+  if (!user || !user.active || user.deletedAt) return null
+
+  const su = await hydrate(user)
+
+  // Rotate: revoke old refresh token, issue new one in same family
+  await rotateRefreshToken(hash, user.id, rt.tokenFamily)
+
+  // Issue a new access token (with current sessionVersion)
+  const access = signToken(
+    { sub: user.id, u: { ...su, sv: user.sessionVersion }, typ: 'access' },
+    SESSION_TTL,
+  )
+  store.set(SESSION_COOKIE, access, {
+    httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production',
+    path: '/', maxAge: SESSION_TTL,
+  })
+
+  return su
 }
 
 export async function requireUser(req?: Request): Promise<SessionUser> {
@@ -220,6 +332,21 @@ export function toSessionUserSync(u: {
     designation: u.designation ?? designation ?? null,
     shiftId: u.shiftId,
   }
+}
+
+// ---------- Session Version Management ----------
+
+/**
+ * Bump the user's sessionVersion by 1.
+ * Call this whenever an admin changes a user's role, deactivates an account,
+ * or the user changes/resets their password.
+ * This immediately invalidates all existing access tokens for this user.
+ */
+export async function bumpSessionVersion(userId: string): Promise<void> {
+  await db.user.update({
+    where: { id: userId },
+    data: { sessionVersion: { increment: 1 } },
+  }).catch(() => {})
 }
 
 // ---------- Password reset tokens ----------

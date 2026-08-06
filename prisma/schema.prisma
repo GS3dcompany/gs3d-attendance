@@ -78,6 +78,7 @@ model User {
   faceDescriptor   String? // JSON textual descriptor of facial features (for audit)
   faceRegisteredAt DateTime?
   active           Boolean      @default(true)
+  sessionVersion   Int          @default(0)
   lastActiveAt     DateTime?
   passwordChangedAt DateTime?
   deletedAt        DateTime? // soft delete
@@ -201,13 +202,16 @@ model PayrollRecord {
 
 // ─── Security & Audit ────────────────────────────────────────────
 model RefreshToken {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash String   @unique
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  revokedAt DateTime?
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String   @unique
+  tokenFamily String   @default("") // groups refresh tokens issued during one login session
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  revokedAt   DateTime?
+
+  @@index([tokenFamily])
 }
 
 model PasswordReset {
