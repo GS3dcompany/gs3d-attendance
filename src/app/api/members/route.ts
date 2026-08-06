@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { hashPassword, requireAdmin, HttpError } from '@/lib/auth'
+import { hashPassword, requireAdmin, validatePassword, HttpError } from '@/lib/auth'
 import { apiHandler } from '@/lib/api'
 import { audit, clientIp } from '@/lib/audit'
 
@@ -36,7 +36,8 @@ export const POST = apiHandler(async (req) => {
   const body = await req.json().catch(() => ({}))
   const { name, email, password, employeeId, departmentId, designationId, shiftId, phone, role, joiningDate, emergencyContact, managerId, salaryType, baseSalary, projectRate } = body
   if (!name || !email || !password) throw new HttpError(400, 'Name, email and password are required')
-  if (password.length < 6) throw new HttpError(400, 'Password must be at least 6 characters')
+  const pwErr = validatePassword(password)
+  if (pwErr) throw new HttpError(400, pwErr)
 
   const exists = await db.user.findUnique({ where: { email: email.toLowerCase().trim() } })
   if (exists) throw new HttpError(409, 'A user with this email already exists')

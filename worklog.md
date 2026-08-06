@@ -783,3 +783,35 @@ Stage Summary:
 - Files changed: prisma/schema.prisma, src/lib/rate-limit.ts (new), src/lib/auth.ts, src/lib/api.ts, 5 API route files
 - Build: successful (36 routes compiled)
 - Server: UP and verified via /api (HTTP 200) and / (HTTP 200)
+
+---
+Task ID: PRIORITY-3-SECURITY-HARDENING-BATCH-2
+Agent: Main Agent
+Task: Implement 4 security hardening features: password policy, forgot-password backdoor fix, admin self-demotion guard, security headers
+
+Work Log:
+- Added `validatePassword()` to src/lib/auth.ts: 8 chars min, at least 1 letter, at least 1 digit
+- Replaced all `password.length < 6` checks with `validatePassword()` in 5 routes:
+  - src/app/api/members/route.ts (signup)
+  - src/app/api/auth/change-password/route.ts
+  - src/app/api/auth/reset-password/route.ts
+  - src/app/api/members/[id]/reset-password/route.ts (admin force-reset)
+- Rewrote src/app/api/auth/forgot-password/route.ts: removed dev token leak, always returns generic message
+- Added admin self-demotion guard in src/app/api/members/[id]/route.ts PATCH:
+  - Cannot change own role (prevents lockout)
+  - Cannot deactivate own account
+- Added 5 security headers in next.config.ts headers():
+  - X-Frame-Options: DENY
+  - X-Content-Type-Options: nosniff
+  - Referrer-Policy: strict-origin-when-cross-origin
+  - Permissions-Policy: camera=(self), microphone=(self), geolocation=(self), rest=()
+  - Content-Security-Policy: default-src self; script-src self unsafe-inline; style-src self unsafe-inline; img-src self data: blob:; connect-src self; frame-ancestors none; base-uri self; form-action self
+- Built production bundle, restarted watchdog, verified all
+
+Stage Summary:
+- Password policy: 8+ chars + letter + digit enforced on all 5 password routes — VERIFIED (4 test cases pass)
+- Forgot-password: no longer leaks reset token in any environment, always returns generic message — VERIFIED
+- Admin self-demotion: blocked via PATCH guard — IMPLEMENTED
+- Security headers: all 5 headers present on every response — VERIFIED via curl
+- CSP: login page renders correctly with zero console errors under new CSP — VERIFIED via agent-browser
+- Files changed: src/lib/auth.ts, next.config.ts, src/app/api/auth/forgot-password/route.ts, src/app/api/auth/reset-password/route.ts, src/app/api/auth/change-password/route.ts, src/app/api/members/route.ts, src/app/api/members/[id]/route.ts, src/app/api/members/[id]/reset-password/route.ts

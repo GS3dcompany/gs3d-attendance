@@ -27,6 +27,29 @@ export interface SessionUser {
   sv?: number // sessionVersion — embedded in token for immediate revocation
 }
 
+// ---------- Password policy ----------
+const MIN_PASSWORD_LENGTH = 8
+
+/**
+ * Validate password strength:
+ * - Minimum 8 characters
+ * - At least one letter (a-zA-Z)
+ * - At least one digit (0-9)
+ * Returns an error message if invalid, or null if valid.
+ */
+export function validatePassword(password: string): string | null {
+  if (!password || password.length < MIN_PASSWORD_LENGTH) {
+    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
+  }
+  if (!/[a-zA-Z]/.test(password)) {
+    return 'Password must contain at least one letter'
+  }
+  if (!/[0-9]/.test(password)) {
+    return 'Password must contain at least one digit'
+  }
+  return null
+}
+
 // ---------- Password hashing (scrypt) ----------
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.randomBytes(16).toString('hex')

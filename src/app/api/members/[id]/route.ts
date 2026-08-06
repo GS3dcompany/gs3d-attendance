@@ -33,6 +33,16 @@ export const PATCH = apiHandler(async (req, { params }) => {
   // Whitelist the role field — only ADMIN/EMPLOYEE/MANAGER/FREELANCER allowed
   const newRole = typeof body.role === 'string' && ['ADMIN', 'EMPLOYEE', 'MANAGER', 'FREELANCER'].includes(body.role) ? body.role : undefined
 
+  // Prevent admin from demoting/deactivating themselves (avoid lockout)
+  if (id === session.id) {
+    if (newRole && newRole !== user.role) {
+      throw new HttpError(400, 'You cannot change your own role')
+    }
+    if (typeof body.active === 'boolean' && !body.active) {
+      throw new HttpError(400, 'You cannot deactivate your own account')
+    }
+  }
+
   // Last-admin guard: prevent demoting/deactivating the last active admin
   if (user.role === 'ADMIN' && ((newRole && newRole !== 'ADMIN') || (typeof body.active === 'boolean' && !body.active))) {
     const adminCount = await db.user.count({ where: { role: 'ADMIN', active: true, deletedAt: null } })
