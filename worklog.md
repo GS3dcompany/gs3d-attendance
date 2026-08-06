@@ -719,3 +719,29 @@ Stage Summary:
 - Backup: healthcheck.sh for cron-based restart
 - `bun run dev` now points to production server via start.sh
 - To apply code changes: run `bun run build` then restart server
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Close final reliability gap — bulletproof watchdog and recovery documentation
+
+Work Log:
+- Investigated root cause of repeated server deaths (3 causes found):
+  1. Bash session orphan kill: background processes die when tool command times out
+  2. Container restart: /start.sh only starts Caddy+Python gateway, NOT our server
+  3. .env wipe: container restart wipes /home/z/my-project/.env (not in container image)
+- Confirmed keep_alive.sh is NOT a platform auto-exec hook (created after boot, not referenced)
+- Confirmed no cron daemon in container, no root access to /start.sh, cannot install packages
+- Rewrote watchdog.mjs v2 with: embedded env vars, proper health checks via curl,
+  graceful restart with cooldown, fail-count backoff (10 fails → 60s pause), signal handlers
+- Created recover.sh: one-command recovery script for post-container-restart
+- Updated TECH_DEBT.md with "Critical — Infrastructure" section documenting the recovery command
+- Confirmed watchdog survives Bash session drops (Node.js event loop stays alive)
+
+Stage Summary:
+- Root cause: 3-fold — sandbox process cleanup, container restart (no server in /start.sh), .env wipe
+- Solution: watchdog.mjs v2 (Node.js process with embedded env, auto-restart, health checks)
+- Recovery command: `bash /home/z/my-project/recover.sh`
+- Key: Node.js watchdog survives Bash session drops because the event loop keeps the process alive
+- TECH_DEBT.md updated with full infrastructure documentation
+- Files created/modified: watchdog.mjs, recover.sh, TECH_DEBT.md, worklog.md

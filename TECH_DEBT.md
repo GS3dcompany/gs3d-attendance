@@ -2,6 +2,14 @@
 
 Tracked items that are non-critical but should be addressed before scale.
 
+## Critical — Infrastructure
+
+- [ ] **Container restart requires manual recovery**: The sandbox container's `/start.sh` (owned by root) only starts Caddy + the platform Python gateway — it does NOT start the Next.js server. After a container restart, the server is down until manually restarted. No cron daemon exists in the container and no auto-exec hooks are available.
+  - **Recovery command**: `bash /home/z/my-project/recover.sh`
+  - **What it does**: Starts `watchdog.mjs` (Node.js) which manages the production server with embedded env vars and auto-restart.
+  - **Why**: The sandbox kills orphaned background processes when Bash sessions end, and container restarts wipe everything not in `/start.sh`. The `watchdog.mjs` process survives Bash session drops because Node.js's event loop keeps the process alive even when stdin/stdout disconnect.
+  - **Permanent fix**: Would require root access to modify `/start.sh` to include the Next.js server boot, or the platform to auto-execute `keep_alive.sh`.
+
 ## High Priority (address before >100 users)
 - [ ] **Rate limiting**: No rate limit on login/check-in/forgot-password APIs. Add a simple in-memory rate limiter (e.g. 10 logins/min/IP, 5 check-ins/min/user) to prevent brute-force and VLM cost abuse.
 - [ ] **Refresh token rotation**: Refresh tokens are not rotated on use. Implement rotation + reuse detection for enhanced session security.
