@@ -5,6 +5,7 @@ import { apiHandler } from '@/lib/api'
 import { generateFaceDescriptor, detectFace } from '@/lib/face'
 import { audit, clientIp } from '@/lib/audit'
 import { notify } from '@/lib/notify'
+import { compressSelfie } from '@/lib/selfie'
 
 // Employee registers/updates their own face reference
 export const POST = apiHandler(async (req) => {
@@ -20,10 +21,12 @@ export const POST = apiHandler(async (req) => {
   }
   // Generate an audit descriptor (non-blocking on failure)
   const descriptor = await generateFaceDescriptor(selfie)
+  // Compress selfie before storing (max 512px, JPEG 60%, no EXIF)
+  const compressed = await compressSelfie(selfie)
   await db.user.update({
     where: { id: session.id },
     data: {
-      registrationSelfie: selfie,
+      registrationSelfie: compressed,
       faceDescriptor: descriptor,
       faceRegisteredAt: new Date(),
     },

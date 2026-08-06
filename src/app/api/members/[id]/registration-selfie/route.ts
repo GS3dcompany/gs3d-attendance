@@ -5,6 +5,7 @@ import { apiHandler } from '@/lib/api'
 import { generateFaceDescriptor, detectFace } from '@/lib/face'
 import { audit, clientIp } from '@/lib/audit'
 import { notify } from '@/lib/notify'
+import { compressSelfie } from '@/lib/selfie'
 
 // Admin captures/updates a member's registration selfie
 export const POST = apiHandler(async (req, { params }) => {
@@ -22,9 +23,11 @@ export const POST = apiHandler(async (req, { params }) => {
   const target = await db.user.findUnique({ where: { id } })
   if (!target) throw new HttpError(404, 'Member not found')
   const descriptor = await generateFaceDescriptor(selfie)
+  // Compress selfie before storing (max 512px, JPEG 60%, no EXIF)
+  const compressed = await compressSelfie(selfie)
   await db.user.update({
     where: { id },
-    data: { registrationSelfie: selfie, faceDescriptor: descriptor, faceRegisteredAt: new Date() },
+    data: { registrationSelfie: compressed, faceDescriptor: descriptor, faceRegisteredAt: new Date() },
   })
   await audit('FACE_REGISTER', { actorId: session.id, actorName: session.name, ip: clientIp(req) }, `For ${target.name}`, 'USER', id)
   await notify(target.id, 'Face registered', 'Your face reference has been registered by an admin.', 'ATTENDANCE')

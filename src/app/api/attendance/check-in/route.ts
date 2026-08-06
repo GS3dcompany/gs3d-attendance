@@ -7,6 +7,7 @@ import { getConfig } from '@/lib/config'
 import { audit, clientIp, parseUserAgent } from '@/lib/audit'
 import { notify } from '@/lib/notify'
 import { verifyFaces, detectFace } from '@/lib/face'
+import { compressSelfie } from '@/lib/selfie'
 
 export const POST = apiHandler(async (req) => {
   const session = await requireUser(req)
@@ -88,13 +89,18 @@ export const POST = apiHandler(async (req) => {
   // Use create-only (not upsert) to prevent a TOCTOU race from overwriting
   // an earlier check-in. If the unique constraint is violated, we know another
   // request checked in first → return 409.
+
+  // Compress selfie before storing (max 512px, JPEG 60%, no EXIF).
+  // Face verification already ran on the original image above.
+  const compressedSelfie = await compressSelfie(selfie)
+
   let record
   if (existing && !existing.checkIn) {
     // Imported record exists without a check-in — update it
     record = await db.attendance.update({
       where: { id: existing.id },
       data: {
-        checkIn: now, selfieIn: selfie, status, source: 'SELFIE',
+        checkIn: now, selfieIn: compressedSelfie, status, source: 'SELFIE',
         inLat: lat ?? null, inLng: lng ?? null, inAccuracy: accuracy ?? null, inIp: ip, inBrowser: browser, inDevice: device,
         lateMinutes, faceVerifiedIn: faceVerified, faceScoreIn: faceScore,
       },
@@ -103,7 +109,7 @@ export const POST = apiHandler(async (req) => {
     try {
       record = await db.attendance.create({
         data: {
-          userId: session.id, date: key, checkIn: now, selfieIn: selfie, status, source: 'SELFIE',
+          userId: session.id, date: key, checkIn: now, selfieIn: compressedSelfie, status, source: 'SELFIE',
           inLat: lat ?? null, inLng: lng ?? null, inAccuracy: accuracy ?? null, inIp: ip, inBrowser: browser, inDevice: device,
           lateMinutes, faceVerifiedIn: faceVerified, faceScoreIn: faceScore,
         },

@@ -849,3 +849,33 @@ Stage Summary:
 - Freelancer hourly: fully audited, all math correct, no changes needed
 - Attendance: fixed TOCTOU race on double check-in, added defensive config defaults
 - Files changed: src/app/api/leaves/route.ts, src/app/api/attendance/check-in/route.ts, src/app/api/attendance/check-out/route.ts, src/lib/attendance.ts
+
+---
+Task ID: PRIORITY-5-DATA-RETENTION
+Agent: Main Agent
+Task: Selfie compression, audit/token retention, lazy data sweep
+
+Work Log:
+- Created src/lib/selfie.ts: sharp-based compress helper (max 512px, JPEG 60%, no EXIF, no enlargment)
+- Applied compressSelfie to 4 upload paths:
+  - src/app/api/members/[id]/registration-selfie/route.ts (admin face register)
+  - src/app/api/profile/registration-selfie/route.ts (self face register)
+  - src/app/api/attendance/check-in/route.ts (selfieIn)
+  - src/app/api/attendance/check-out/route.ts (selfieOut)
+- Face verification runs BEFORE compression (on original), so matching accuracy is unaffected
+- Created scripts/migrate-selfies.ts: one-time migration for existing oversized selfies (>100KB threshold)
+- Created src/lib/retention.ts: lazyRetentionSweep() function
+  - Purges AuditLog rows > 90 days (configurable via AUDIT_RETENTION_DAYS)
+  - Purges expired + old RefreshToken rows (> 31 days)
+  - Purges used/expired PasswordReset rows (> 7 days)
+  - Runs at most once per 24h (fire-and-forget)
+- Wired lazy sweep into GET /api/audit (triggers on every read)
+- Build: fixed sharp .withMetadata({}) instead of .withMetadata(false)
+- Verified: 1200x1200 test image → 512x512 JPEG, 71% size reduction, valid JPEG output
+
+Stage Summary:
+- Selfie compression: 4 routes updated, migration script ready (scripts/migrate-selfies.ts)
+- Compression test: 9KB → 2KB (71% reduction), valid JPEG 512x512
+- Retention sweep: lazy cleanup of AuditLog (90d), RefreshToken (31d), PasswordReset (7d)
+- Files created: src/lib/selfie.ts, src/lib/retention.ts, scripts/migrate-selfies.ts
+- Files modified: 4 selfie upload routes + audit route

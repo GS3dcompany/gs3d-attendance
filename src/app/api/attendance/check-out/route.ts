@@ -7,6 +7,7 @@ import { getConfig } from '@/lib/config'
 import { audit, clientIp, parseUserAgent } from '@/lib/audit'
 import { notify } from '@/lib/notify'
 import { verifyFaces } from '@/lib/face'
+import { compressSelfie } from '@/lib/selfie'
 
 export const POST = apiHandler(async (req) => {
   const session = await requireUser(req)
@@ -64,10 +65,13 @@ export const POST = apiHandler(async (req) => {
   const earlyExitMinutes = calcEarlyExitMinutes(now, calcInput)
   const status = existing.status === 'WFH' ? 'WFH' : calcStatus(existing.checkIn, now, calcInput)
 
+  // Compress selfie before storing (face verification already ran on the original)
+  const compressedSelfie = await compressSelfie(selfie)
+
   const record = await db.attendance.update({
     where: { id: existing.id },
     data: {
-      checkOut: now, selfieOut: selfie, workHours, overtimeHours, lateMinutes, earlyExitMinutes, status,
+      checkOut: now, selfieOut: compressedSelfie, workHours, overtimeHours, lateMinutes, earlyExitMinutes, status,
       outLat: lat ?? null, outLng: lng ?? null, outAccuracy: accuracy ?? null, outIp: ip, outBrowser: browser, outDevice: device,
       faceVerifiedOut: faceVerified, faceScoreOut: faceScore,
     },
