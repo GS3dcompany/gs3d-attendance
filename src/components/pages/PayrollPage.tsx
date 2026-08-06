@@ -68,7 +68,7 @@ export function PayrollPage() {
     const [y, mo] = m.split('-')
     return new Date(parseInt(y), parseInt(mo) - 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
   }
-  const cur = (v: number) => `\u20b9${v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const cur = (v: number) => `₹${v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
   const changeMonth = (dir: number) => {
     const [y, m] = month.split('-').map(Number)
@@ -143,9 +143,9 @@ export function PayrollPage() {
                     <TableCell className="text-center text-sm">{r.presentDays}<span className="text-muted-foreground text-xs">/{r.workingDays}</span></TableCell>
                     <TableCell className="text-center text-sm">{r.absentDays}</TableCell>
                     <TableCell className="text-center text-sm">{r.leaveDays}</TableCell>
-                    <TableCell className="text-center text-sm">{r.overtimeHours > 0 ? r.overtimeHours.toFixed(1) : '\u2014'}</TableCell>
+                    <TableCell className="text-center text-sm">{r.overtimeHours > 0 ? r.overtimeHours.toFixed(1) : '—'}</TableCell>
                     <TableCell className="text-right text-sm font-medium">{r.salaryType === 'HOURLY' ? `${cur(r.hourlyRate)}/hr` : cur(r.basePay)}</TableCell>
-                    <TableCell className="text-right text-sm text-destructive">{(r.leaveDeduction + r.absentDeduction) > 0 ? `-${cur(r.leaveDeduction + r.absentDeduction)}` : '\u2014'}</TableCell>
+                    <TableCell className="text-right text-sm text-destructive">{(r.leaveDeduction + r.absentDeduction) > 0 ? `-${cur(r.leaveDeduction + r.absentDeduction)}` : '—'}</TableCell>
                     <TableCell className="text-right text-sm font-bold text-emerald-600 dark:text-emerald-400">{r.userRole === 'FREELANCER' || r.salaryType === 'HOURLY' ? cur(r.totalPay) : cur(r.netPay)}</TableCell>
                     <TableCell className="text-center">
                       <Badge variant="outline" className={`text-xs ${r.status === 'PAID' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : r.status === 'APPROVED' ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'}`}>{r.status}</Badge>
@@ -195,7 +195,7 @@ function PaySlipDialog({ record: r, onClose, onUpdate }: { record: PayrollRec; o
     } catch (e: any) { toast.error(e?.message) } finally { setSaving(false) }
   }
 
-  const cur = (v: number) => `\u20b9${v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const cur = (v: number) => `₹${v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const fmtM = (m: string) => {
     const [y, mo] = m.split('-')
     return new Date(parseInt(y), parseInt(mo) - 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
@@ -209,15 +209,15 @@ function PaySlipDialog({ record: r, onClose, onUpdate }: { record: PayrollRec; o
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Receipt className="h-5 w-5" />Pay Slip</DialogTitle>
-          <DialogDescription>{r.userName} \u2014 {fmtM(r.month)}</DialogDescription>
+          <DialogDescription>{r.userName} — {fmtM(r.month)}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           {/* Employee info */}
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div><span className="text-muted-foreground">Name:</span> <span className="font-medium">{r.userName}</span></div>
-            <div><span className="text-muted-foreground">ID:</span> <span className="font-medium">{r.employeeId || '\u2014'}</span></div>
-            <div><span className="text-muted-foreground">Department:</span> <span className="font-medium">{r.department || '\u2014'}</span></div>
+            <div><span className="text-muted-foreground">ID:</span> <span className="font-medium">{r.employeeId || '—'}</span></div>
+            <div><span className="text-muted-foreground">Department:</span> <span className="font-medium">{r.department || '—'}</span></div>
             <div><span className="text-muted-foreground">Role:</span> <Badge variant="outline" className={`text-xs ${r.userRole === 'FREELANCER' ? 'bg-violet-500/10 text-violet-600' : ''}`}>{r.userRole}</Badge></div>
           </div>
 

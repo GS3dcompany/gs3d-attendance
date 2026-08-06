@@ -52,7 +52,12 @@ export const POST = apiHandler(async (req) => {
       departmentId: departmentId || null, designationId: designationId || null, shiftId: shiftId || null,
       phone: phone || null, joiningDate: joiningDate || null, emergencyContact: emergencyContact || null,
       managerId: managerId || null, passwordChangedAt: new Date(),
-      salaryType: ['MONTHLY', 'HOURLY', 'PROJECT'].includes(salaryType) ? salaryType : 'MONTHLY',
+      salaryType: (() => {
+        const validRole = ['ADMIN', 'EMPLOYEE', 'MANAGER', 'FREELANCER'].includes(role) ? role : 'EMPLOYEE'
+        const validType = ['MONTHLY', 'HOURLY', 'PROJECT'].includes(salaryType) ? salaryType : 'MONTHLY'
+        if ((validType === 'HOURLY' || validType === 'PROJECT') && validRole !== 'FREELANCER') return 'MONTHLY'
+        return validType
+      })(),
       baseSalary: typeof baseSalary === 'number' && baseSalary >= 0 ? baseSalary : 0,
       projectRate: typeof projectRate === 'number' && projectRate >= 0 ? projectRate : 0,
     },

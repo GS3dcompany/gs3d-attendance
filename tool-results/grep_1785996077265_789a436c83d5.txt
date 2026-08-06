@@ -1,0 +1,252 @@
+/home/z/my-project/src/lib/auth.ts:49:  const body = { ...payload, exp: Date.now() + ttl * 1000 }
+/home/z/my-project/src/lib/utils.ts:4:export function cn(...inputs: ClassValue[]) {
+/home/z/my-project/src/lib/excel.ts:194:  const lines = [headers.join(','), ...records.map((r) => headers.map((h) => escape(r[h])).join(','))]
+/home/z/my-project/src/lib/excel.ts:248:      where: { OR: [{ email: row.email.toLowerCase() }, ...(row.employeeId ? [{ employeeId: row.employeeId }] : [])] },
+/home/z/my-project/src/lib/client.ts:47:    ...options,
+/home/z/my-project/src/components/attendance/org-management.tsx:62:      toast.success('Department added'); setItems((p) => [...p, department].sort((a, b) => a.name.localeCompare(b.name)))
+/home/z/my-project/src/components/attendance/org-management.tsx:96:            <div className="space-y-1.5"><Label>Name *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
+/home/z/my-project/src/components/attendance/org-management.tsx:97:            <div className="space-y-1.5"><Label>Code</Label><Input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="PROD" /></div>
+/home/z/my-project/src/components/attendance/org-management.tsx:118:  const add = async (e: React.FormEvent) => { e.preventDefault(); setSaving(true); try { const { designation } = await apiFetch<{ designation: Designation }>('/api/designations', { method: 'POST', body: JSON.stringify({ name }) }); toast.success('Designation added'); setItems((p) => [...p, designation]); setName(''); setAddOpen(false) } catch (err: any) { toast.error(err?.message) } finally { setSaving(false) } }
+/home/z/my-project/src/components/attendance/org-management.tsx:144:  const add = async (e: React.FormEvent) => { e.preventDefault(); setSaving(true); try { const { holiday } = await apiFetch<{ holiday: Holiday }>('/api/holidays', { method: 'POST', body: JSON.stringify(form) }); toast.success('Holiday added'); setItems((p) => [...p, holiday].sort((a, b) => a.date.localeCompare(b.date))); setForm({ name: '', date: '', type: 'PUBLIC' }); setAddOpen(false) } catch (err: any) { toast.error(err?.message) } finally { setSaving(false) } }
+/home/z/my-project/src/components/attendance/org-management.tsx:159:        <div className="space-y-1.5"><Label>Name *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
+/home/z/my-project/src/components/attendance/org-management.tsx:160:        <div className="space-y-1.5"><Label>Date *</Label><Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} required /></div>
+/home/z/my-project/src/components/attendance/org-management.tsx:161:        <div className="space-y-1.5"><Label>Type</Label><Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="PUBLIC">Public</SelectItem><SelectItem value="COMPANY">Company</SelectItem><SelectItem value="RESTRICTED">Restricted</SelectItem></SelectContent></Select></div>
+/home/z/my-project/src/components/attendance/org-management.tsx:175:  const add = async (e: React.FormEvent) => { e.preventDefault(); setSaving(true); try { const { shift } = await apiFetch<{ shift: Shift }>('/api/shifts', { method: 'POST', body: JSON.stringify(form) }); toast.success('Shift added'); setItems((p) => [...p, shift]); setForm({ name: '', startTime: '09:00', endTime: '18:00', graceMinutes: 10, halfDayHours: 5, overtimeAfter: 9 }); setAddOpen(false) } catch (err: any) { toast.error(err?.message) } finally { setSaving(false) } }
+/home/z/my-project/src/components/attendance/org-management.tsx:189:        <div className="space-y-1.5"><Label>Name *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
+/home/z/my-project/src/components/attendance/org-management.tsx:190:        <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label>Start Time</Label><Input type="time" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} /></div><div className="space-y-1.5"><Label>End Time</Label><Input type="time" value={form.endTime} onChange={(e) => setForm({ ...form, endTime: e.target.value })} /></div></div>
+/home/z/my-project/src/components/attendance/org-management.tsx:191:        <div className="grid grid-cols-3 gap-3"><div className="space-y-1.5"><Label>Grace (min)</Label><Input type="number" value={form.graceMinutes} onChange={(e) => setForm({ ...form, graceMinutes: Number(e.target.value) })} /></div><div className="space-y-1.5"><Label>Half-Day (h)</Label><Input type="number" step="0.5" value={form.halfDayHours} onChange={(e) => setForm({ ...form, halfDayHours: Number(e.target.value) })} /></div><div className="space-y-1.5"><Label>Overtime after</Label><Input type="number" step="0.5" value={form.overtimeAfter} onChange={(e) => setForm({ ...form, overtimeAfter: Number(e.target.value) })} /></div></div>
+/home/z/my-project/src/components/attendance/overview.tsx:59:  const todaySorted = [...todayRecords].sort((a, b) => {
+/home/z/my-project/src/components/attendance/members-management.tsx:90:    try { await apiFetch(`/api/members/${m.id}`, { method: 'PATCH', body: JSON.stringify({ active: !m.active }) }); setMembers((p) => p.map((x) => x.id === m.id ? { ...x, active: !x.active } : x)); toast.success(m.active ? 'Deactivated' : 'Activated', { description: m.name }) }
+/home/z/my-project/src/components/attendance/members-management.tsx:175:            <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label>Full name *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div><div className="space-y-1.5"><Label>Employee ID</Label><Input value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })} placeholder="GS-007" /></div></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:176:            <div className="space-y-1.5"><Label>Email *</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:177:            <div className="space-y-1.5"><Label>Password *</Label><Input type="text" placeholder="Min 6 characters" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={6} /></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:179:              <div className="space-y-1.5"><Label>Department</Label><Select value={form.departmentId || 'none'} onValueChange={(v) => setForm({ ...form, departmentId: v === 'none' ? '' : v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent><SelectItem value="none">—</SelectItem>{departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:180:              <div className="space-y-1.5"><Label>Designation</Label><Select value={form.designationId || 'none'} onValueChange={(v) => setForm({ ...form, designationId: v === 'none' ? '' : v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent><SelectItem value="none">—</SelectItem>{designations.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:183:              <div className="space-y-1.5"><Label>Shift</Label><Select value={form.shiftId || 'none'} onValueChange={(v) => setForm({ ...form, shiftId: v === 'none' ? '' : v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent><SelectItem value="none">—</SelectItem>{shifts.map((s) => <SelectItem key={s.id} value={s.id}>{s.name} ({s.startTime}-{s.endTime})</SelectItem>)}</SelectContent></Select></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:184:              <div className="space-y-1.5"><Label>Role</Label><Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="EMPLOYEE">Employee</SelectItem><SelectItem value="ADMIN">Admin</SelectItem></SelectContent></Select></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:186:            <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label>Phone</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div><div className="space-y-1.5"><Label>Joining Date</Label><Input type="date" value={form.joiningDate} onChange={(e) => setForm({ ...form, joiningDate: e.target.value })} /></div></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:187:            <div className="space-y-1.5"><Label>Emergency Contact</Label><Input value={form.emergencyContact} onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })} /></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:197:            <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label>Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div><div className="space-y-1.5"><Label>Employee ID</Label><Input value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })} /></div></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:199:              <div className="space-y-1.5"><Label>Department</Label><Select value={form.departmentId || 'none'} onValueChange={(v) => setForm({ ...form, departmentId: v === 'none' ? '' : v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent><SelectItem value="none">—</SelectItem>{departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:200:              <div className="space-y-1.5"><Label>Designation</Label><Select value={form.designationId || 'none'} onValueChange={(v) => setForm({ ...form, designationId: v === 'none' ? '' : v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent><SelectItem value="none">—</SelectItem>{designations.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:203:              <div className="space-y-1.5"><Label>Shift</Label><Select value={form.shiftId || 'none'} onValueChange={(v) => setForm({ ...form, shiftId: v === 'none' ? '' : v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent><SelectItem value="none">—</SelectItem>{shifts.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:204:              <div className="space-y-1.5"><Label>Role</Label><Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="EMPLOYEE">Employee</SelectItem><SelectItem value="ADMIN">Admin</SelectItem></SelectContent></Select></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:206:            <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label>Phone</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div><div className="space-y-1.5"><Label>Joining Date</Label><Input type="date" value={form.joiningDate} onChange={(e) => setForm({ ...form, joiningDate: e.target.value })} /></div></div>
+/home/z/my-project/src/components/attendance/members-management.tsx:207:            <div className="space-y-1.5"><Label>Emergency Contact</Label><Input value={form.emergencyContact} onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })} /></div>
+/home/z/my-project/src/components/pages/CheckInOutPage.tsx:44:              {acting ? <Loader2 className="h-10 w-10 animate-spin" /> : bDis ? <CheckCircle2 className="h-10 w-10" /> : <Camera className="h-10 w-10" />}<span>{acting ? 'Processing...' : bLabel}</span>
+/home/z/my-project/src/components/pages/AuditPage.tsx:25:        <div className="flex items-center gap-2"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Filter actions..." value={actionFilter} onChange={e => setActionFilter(e.target.value)} className="pl-9 w-56" /></div><Button size="icon" variant="outline" onClick={load}><RefreshCw className="h-4 w-4" /></Button></div>
+/home/z/my-project/src/components/pages/AuditPage.tsx:28:        {loading ? <div className="p-4 space-y-3">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12" />)}</div> : filtered.length === 0 ? <div className="flex flex-col items-center py-12 text-muted-foreground"><History className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No audit logs</p></div> : (
+/home/z/my-project/src/components/pages/SettingsPage.tsx:23:  const upd = (k: string, v: any) => setS({ ...s, [k]: v })
+/home/z/my-project/src/components/pages/SettingsPage.tsx:42:            <button key={d} onClick={() => { const ww = [...(s.workWeek || [1,2,3,4,5])]; const idx = ww.indexOf(i); if (idx >= 0) ww.splice(idx, 1); else ww.push(i); ww.sort(); upd('workWeek', ww) }} className={`flex flex-col items-center gap-1 p-2 rounded-lg text-xs font-medium transition-all ${((s.workWeek || [1,2,3,4,5]).includes(i)) ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'}`}><span>{d}</span><Check className={`h-3 w-3 ${((s.workWeek || [1,2,3,4,5]).includes(i)) ? 'opacity-100' : 'opacity-0'}`} /></button>
+/home/z/my-project/src/components/pages/DashboardOverview.tsx:48:      {loading ? <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">{[...Array(4)].map((_, i) => <Card key={i}><CardContent className="p-4"><Skeleton className="h-20 w-full" /></CardContent></Card>)}</div> : (
+/home/z/my-project/src/components/pages/DashboardOverview.tsx:57:      <Card><CardHeader className="pb-2"><CardTitle className="text-base">Recent Activity</CardTitle></CardHeader><CardContent>{loading ? <div className="space-y-3">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div> : recent.length === 0 ? <div className="flex flex-col items-center py-8 text-muted-foreground"><Activity className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No recent activity</p></div> : <div className="space-y-2 max-h-64 overflow-y-auto scroll-thin">{recent.slice(0, 8).map((a: any, i: number) => <div key={i} className="flex items-center gap-3 py-2 border-b border-border/40 last:border-0"><Avatar className="h-8 w-8"><AvatarFallback className="text-xs bg-primary/10 text-primary">{ini(a.name || 'U')}</AvatarFallback></Avatar><div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{a.name} — {a.action}</p><p className="text-xs text-muted-foreground">{a.detail || ''}</p></div><span className="text-xs text-muted-foreground shrink-0">{a.time ? relT(a.time) : ''}</span></div>)}</div>}</CardContent></Card>
+/home/z/my-project/src/components/pages/PayrollPage.tsx:107:      {loading ? <Card><CardContent className="p-4 space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12" />)}</CardContent></Card>
+/home/z/my-project/src/components/pages/PayrollPage.tsx:283:              <Textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} className="text-sm" placeholder="Add notes..." />
+/home/z/my-project/src/components/pages/ReportsPage.tsx:43:      {loading ? <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">{[...Array(4)].map((_, i) => <Card key={i}><CardContent className="p-4"><Skeleton className="h-20" /></CardContent></Card>)}</div> : <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">{cards.map((c, i) => <motion.div key={c.l} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}><Card><CardContent className="p-4"><div className="flex items-center justify-between"><div><p className="text-xs text-muted-foreground uppercase tracking-wider">{c.l}</p><p className="text-xl font-bold mt-1">{c.v}</p></div><c.i className={`h-5 w-5 ${c.c}`} /></div></CardContent></Card></motion.div>)}</div>}
+/home/z/my-project/src/components/pages/LeavePage.tsx:49:          {loading ? <Card><CardContent className="p-4 space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16" />)}</CardContent></Card> : filtered.length === 0 ? <Card><CardContent className="flex flex-col items-center py-12 text-muted-foreground"><Plane className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No leave requests</p></CardContent></Card> : (
+/home/z/my-project/src/components/pages/LeavePage.tsx:88:          <div className="space-y-1.5"><Label>Reason</Label><Textarea value={reason} onChange={e => setReason(e.target.value)} rows={3} placeholder="Optional reason..." /></div>
+/home/z/my-project/src/components/pages/OrgPage.tsx:40:      {loading ? <div className="p-4 space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10" />)}</div> : items.length === 0 ? <div className="flex flex-col items-center py-8 text-muted-foreground"><Building2 className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No departments</p></div> : (
+/home/z/my-project/src/components/pages/OrgPage.tsx:53:      {loading ? <div className="p-4 space-y-2">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-10" />)}</div> : items.length === 0 ? <div className="flex flex-col items-center py-8 text-muted-foreground"><Clock className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No shifts configured</p></div> : (
+/home/z/my-project/src/components/pages/OrgPage.tsx:66:      {loading ? <div className="p-4 space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10" />)}</div> : items.length === 0 ? <div className="flex flex-col items-center py-8 text-muted-foreground"><Briefcase className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No designations</p></div> : (
+/home/z/my-project/src/components/pages/OrgPage.tsx:79:      {loading ? <div className="p-4 space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10" />)}</div> : items.length === 0 ? <div className="flex flex-col items-center py-8 text-muted-foreground"><Calendar className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No holidays</p></div> : (
+/home/z/my-project/src/components/pages/MembersPage.tsx:47:        <div className="flex gap-2"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 w-56" /></div><Button onClick={() => setDialog({})}><Plus className="h-4 w-4 mr-2" />Add Member</Button></div>
+/home/z/my-project/src/components/pages/MembersPage.tsx:49:      {loading ? <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{[...Array(6)].map((_, i) => <Card key={i}><CardContent className="p-4"><Skeleton className="h-20" /></CardContent></Card>)}</div> : filtered.length === 0 ? <Card><CardContent className="flex flex-col items-center py-12 text-muted-foreground"><Users className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No members found</p></CardContent></Card> : (
+/home/z/my-project/src/components/pages/MembersPage.tsx:113:      ...prev,
+/home/z/my-project/src/components/pages/MembersPage.tsx:123:      ...f,
+/home/z/my-project/src/components/pages/MembersPage.tsx:144:            <div className="space-y-1.5"><Label>Name</Label><Input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} required /></div>
+/home/z/my-project/src/components/pages/MembersPage.tsx:145:            <div className="space-y-1.5"><Label>Email</Label><Input type="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} required /></div>
+/home/z/my-project/src/components/pages/MembersPage.tsx:146:            {!data?.id && <div className="space-y-1.5"><Label>Password</Label><Input type="password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} required minLength={6} /></div>}
+/home/z/my-project/src/components/pages/MembersPage.tsx:160:              <div className="space-y-1.5"><Label>Employee ID</Label><Input value={f.employeeId} onChange={e => setF({ ...f, employeeId: e.target.value })} /></div>
+/home/z/my-project/src/components/pages/MembersPage.tsx:164:              <Select value={f.departmentId} onValueChange={v => setF({ ...f, departmentId: v })}>
+/home/z/my-project/src/components/pages/MembersPage.tsx:190:                    onClick={() => setF({ ...f, salaryType: type })}
+/home/z/my-project/src/components/pages/MembersPage.tsx:222:                    onChange={e => setF({ ...f, projectRate: parseFloat(e.target.value) || 0 })}
+/home/z/my-project/src/components/pages/MembersPage.tsx:239:                    onChange={e => setF({ ...f, baseSalary: parseFloat(e.target.value) || 0 })}
+/home/z/my-project/src/components/pages/AttRecords.tsx:43:        {loading ? <div className="p-4 space-y-3">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div> : recs.length === 0 ? <div className="flex flex-col items-center py-12 text-muted-foreground"><ClipboardList className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No records found</p></div> : <>
+/home/z/my-project/src/components/pages/CalendarPage.tsx:57:          <div className="grid grid-cols-7 gap-1">{[...Array(fd)].map((_, i) => <div key={`e${i}`} />)}{[...Array(dim)].map((_, i) => { const d = i + 1; const r = getRec(d); return (
+/home/z/my-project/src/components/pages/ImportExportPage.tsx:47:          <Button className="w-full" onClick={handleImport} disabled={!file || importing}>{importing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="h-4 w-4 mr-2" />}{importing ? 'Importing...' : 'Import Data'}</Button>
+/home/z/my-project/src/components/pages/RecyclePage.tsx:23:        {loading ? <div className="p-4 space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-12" />)}</div> : items.length === 0 ? <div className="flex flex-col items-center py-12 text-muted-foreground"><RotateCcw className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">Recycle bin is empty</p></div> : (
+/home/z/my-project/src/components/attendance/leave-management.tsx:82:            <div className="space-y-1.5"><label className="text-sm font-medium">Leave Type</label><select className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}><option value="CASUAL">Casual Leave</option><option value="SICK">Sick Leave</option><option value="PAID">Paid Leave</option><option value="EARNED">Earned Leave</option></select></div>
+/home/z/my-project/src/components/attendance/leave-management.tsx:83:            <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><label className="text-sm font-medium">From</label><input type="date" className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm" value={form.fromDate} onChange={(e) => setForm({ ...form, fromDate: e.target.value })} required /></div><div className="space-y-1.5"><label className="text-sm font-medium">To</label><input type="date" className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm" value={form.toDate} onChange={(e) => setForm({ ...form, toDate: e.target.value })} required /></div></div>
+/home/z/my-project/src/components/attendance/leave-management.tsx:84:            <div className="space-y-1.5"><label className="text-sm font-medium">Reason</label><textarea className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} required /></div>
+/home/z/my-project/src/components/ui/badge.tsx:32:  ...props
+/home/z/my-project/src/components/ui/badge.tsx:41:      {...props}
+/home/z/my-project/src/components/attendance/settings-panel.tsx:34:    setCfg({ ...cfg, workWeek: Array.from(set).join(',') })
+/home/z/my-project/src/components/attendance/settings-panel.tsx:54:            <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label>Office Start</Label><Input type="time" value={cfg.officeStart} onChange={(e) => setCfg({ ...cfg, officeStart: e.target.value })} /></div><div className="space-y-1.5"><Label>Office End</Label><Input type="time" value={cfg.officeEnd} onChange={(e) => setCfg({ ...cfg, officeEnd: e.target.value })} /></div></div>
+/home/z/my-project/src/components/attendance/settings-panel.tsx:55:            <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label>Late threshold (min)</Label><Input type="number" value={cfg.lateThresholdMin} onChange={(e) => setCfg({ ...cfg, lateThresholdMin: Number(e.target.value) })} /></div><div className="space-y-1.5"><Label>Full day hours</Label><Input type="number" step="0.5" value={cfg.fullDayHours} onChange={(e) => setCfg({ ...cfg, fullDayHours: Number(e.target.value) })} /></div></div>
+/home/z/my-project/src/components/attendance/settings-panel.tsx:56:            <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label>Half-day hours</Label><Input type="number" step="0.5" value={cfg.halfDayHours} onChange={(e) => setCfg({ ...cfg, halfDayHours: Number(e.target.value) })} /></div><div className="space-y-1.5"><Label>Overtime after (hours)</Label><Input type="number" step="0.5" value={cfg.overtimeAfterHours} onChange={(e) => setCfg({ ...cfg, overtimeAfterHours: Number(e.target.value) })} /></div></div>
+/home/z/my-project/src/components/attendance/settings-panel.tsx:62:            <div className="flex items-center justify-between"><div><Label>Allow Work From Home</Label><p className="text-xs text-muted-foreground">Employees can mark attendance as WFH</p></div><Switch checked={cfg.allowWfh} onCheckedChange={(v) => setCfg({ ...cfg, allowWfh: v })} /></div>
+/home/z/my-project/src/components/attendance/settings-panel.tsx:63:            <div className="flex items-center justify-between"><div><Label>Require Geolocation</Label><p className="text-xs text-muted-foreground">GPS location required at check-in</p></div><Switch checked={cfg.geolocationRequired} onCheckedChange={(v) => setCfg({ ...cfg, geolocationRequired: v })} /></div>
+/home/z/my-project/src/components/attendance/settings-panel.tsx:66:            <div className="flex items-center justify-between"><div><Label>Require face verification</Label><p className="text-xs text-muted-foreground">Live selfie is compared to the registered face reference</p></div><Switch checked={cfg.faceVerificationRequired} onCheckedChange={(v) => setCfg({ ...cfg, faceVerificationRequired: v })} /></div>
+/home/z/my-project/src/components/attendance/settings-panel.tsx:67:            <div className="space-y-1.5"><Label>Match confidence threshold: {cfg.faceMatchThreshold}%</Label><input type="range" min={40} max={95} step={5} value={cfg.faceMatchThreshold} onChange={(e) => setCfg({ ...cfg, faceMatchThreshold: Number(e.target.value) })} className="w-full accent-primary" /><p className="text-xs text-muted-foreground">Higher = stricter identity checks. 70% recommended.</p></div>
+/home/z/my-project/src/components/ui/form.tsx:36:  ...props
+/home/z/my-project/src/components/ui/form.tsx:40:      <Controller {...props} />
+/home/z/my-project/src/components/ui/form.tsx:64:    ...fieldState,
+/home/z/my-project/src/components/ui/form.tsx:76:function FormItem({ className, ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/form.tsx:84:        {...props}
+/home/z/my-project/src/components/ui/form.tsx:92:  ...props
+/home/z/my-project/src/components/ui/form.tsx:102:      {...props}
+/home/z/my-project/src/components/ui/form.tsx:107:function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
+/home/z/my-project/src/components/ui/form.tsx:120:      {...props}
+/home/z/my-project/src/components/ui/form.tsx:125:function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
+/home/z/my-project/src/components/ui/form.tsx:133:      {...props}
+/home/z/my-project/src/components/ui/form.tsx:138:function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
+/home/z/my-project/src/components/ui/form.tsx:151:      {...props}
+/home/z/my-project/src/components/ui/slider.tsx:14:  ...props
+/home/z/my-project/src/components/ui/slider.tsx:37:      {...props}
+/home/z/my-project/src/components/ui/sonner.tsx:6:const Toaster = ({ ...props }: ToasterProps) => {
+/home/z/my-project/src/components/ui/sonner.tsx:22:      {...props}
+/home/z/my-project/src/components/attendance/profile-page.tsx:109:                    <div className="space-y-1.5"><Label>Full name</Label><Input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></div>
+/home/z/my-project/src/components/attendance/profile-page.tsx:111:                    <div className="space-y-1.5"><Label>Phone</Label><Input value={profile.phone || ''} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} placeholder="+91 ..." /></div>
+/home/z/my-project/src/components/attendance/profile-page.tsx:112:                    <div className="space-y-1.5"><Label>Emergency contact</Label><Input value={profile.emergencyContact || ''} onChange={(e) => setProfile({ ...profile, emergencyContact: e.target.value })} /></div>
+/home/z/my-project/src/components/attendance/profile-page.tsx:140:                  <div className="space-y-1.5"><Label>Current password</Label><Input type="password" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} required /></div>
+/home/z/my-project/src/components/attendance/profile-page.tsx:142:                    <div className="space-y-1.5"><Label>New password</Label><Input type="password" value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} required minLength={6} /></div>
+/home/z/my-project/src/components/attendance/profile-page.tsx:143:                    <div className="space-y-1.5"><Label>Confirm new password</Label><Input type="password" value={pw.confirmPassword} onChange={(e) => setPw({ ...pw, confirmPassword: e.target.value })} required /></div>
+/home/z/my-project/src/components/ui/input-otp.tsx:12:  ...props
+/home/z/my-project/src/components/ui/input-otp.tsx:24:      {...props}
+/home/z/my-project/src/components/ui/input-otp.tsx:29:function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/input-otp.tsx:34:      {...props}
+/home/z/my-project/src/components/ui/input-otp.tsx:42:  ...props
+/home/z/my-project/src/components/ui/input-otp.tsx:57:      {...props}
+/home/z/my-project/src/components/ui/input-otp.tsx:69:function InputOTPSeparator({ ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/input-otp.tsx:71:    <div data-slot="input-otp-separator" role="separator" {...props}>
+/home/z/my-project/src/components/ui/skeleton.tsx:3:function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/skeleton.tsx:8:      {...props}
+/home/z/my-project/src/components/ui/command.tsx:18:  ...props
+/home/z/my-project/src/components/ui/command.tsx:27:      {...props}
+/home/z/my-project/src/components/ui/command.tsx:34:  description = "Search for a command to run...",
+/home/z/my-project/src/components/ui/command.tsx:38:  ...props
+/home/z/my-project/src/components/ui/command.tsx:46:    <Dialog {...props}>
+/home/z/my-project/src/components/ui/command.tsx:65:  ...props
+/home/z/my-project/src/components/ui/command.tsx:79:        {...props}
+/home/z/my-project/src/components/ui/command.tsx:87:  ...props
+/home/z/my-project/src/components/ui/command.tsx:96:      {...props}
+/home/z/my-project/src/components/ui/command.tsx:102:  ...props
+/home/z/my-project/src/components/ui/command.tsx:108:      {...props}
+/home/z/my-project/src/components/ui/command.tsx:115:  ...props
+/home/z/my-project/src/components/ui/command.tsx:124:      {...props}
+/home/z/my-project/src/components/ui/command.tsx:131:  ...props
+/home/z/my-project/src/components/ui/command.tsx:137:      {...props}
+/home/z/my-project/src/components/ui/command.tsx:144:  ...props
+/home/z/my-project/src/components/ui/command.tsx:153:      {...props}
+/home/z/my-project/src/components/ui/command.tsx:160:  ...props
+/home/z/my-project/src/components/ui/command.tsx:169:      {...props}
+/home/z/my-project/src/components/ui/accordion.tsx:10:  ...props
+/home/z/my-project/src/components/ui/accordion.tsx:12:  return <AccordionPrimitive.Root data-slot="accordion" {...props} />
+/home/z/my-project/src/components/ui/accordion.tsx:17:  ...props
+/home/z/my-project/src/components/ui/accordion.tsx:23:      {...props}
+/home/z/my-project/src/components/ui/accordion.tsx:31:  ...props
+/home/z/my-project/src/components/ui/accordion.tsx:41:        {...props}
+/home/z/my-project/src/components/ui/accordion.tsx:53:  ...props
+/home/z/my-project/src/components/ui/accordion.tsx:59:      {...props}
+/home/z/my-project/src/components/ui/progress.tsx:11:  ...props
+/home/z/my-project/src/components/ui/progress.tsx:20:      {...props}
+/home/z/my-project/src/components/ui/toaster.tsx:18:      {toasts.map(function ({ id, title, description, action, ...props }) {
+/home/z/my-project/src/components/ui/toaster.tsx:20:          <Toast key={id} {...props}>
+/home/z/my-project/src/components/ui/switch.tsx:10:  ...props
+/home/z/my-project/src/components/ui/switch.tsx:19:      {...props}
+/home/z/my-project/src/components/ui/hover-card.tsx:9:  ...props
+/home/z/my-project/src/components/ui/hover-card.tsx:11:  return <HoverCardPrimitive.Root data-slot="hover-card" {...props} />
+/home/z/my-project/src/components/ui/hover-card.tsx:15:  ...props
+/home/z/my-project/src/components/ui/hover-card.tsx:18:    <HoverCardPrimitive.Trigger data-slot="hover-card-trigger" {...props} />
+/home/z/my-project/src/components/ui/hover-card.tsx:26:  ...props
+/home/z/my-project/src/components/ui/hover-card.tsx:38:        {...props}
+/home/z/my-project/src/components/ui/input.tsx:5:function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+/home/z/my-project/src/components/ui/input.tsx:16:      {...props}
+/home/z/my-project/src/components/ui/tooltip.tsx:10:  ...props
+/home/z/my-project/src/components/ui/tooltip.tsx:16:      {...props}
+/home/z/my-project/src/components/ui/tooltip.tsx:22:  ...props
+/home/z/my-project/src/components/ui/tooltip.tsx:26:      <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+/home/z/my-project/src/components/ui/tooltip.tsx:32:  ...props
+/home/z/my-project/src/components/ui/tooltip.tsx:34:  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
+/home/z/my-project/src/components/ui/tooltip.tsx:41:  ...props
+/home/z/my-project/src/components/ui/tooltip.tsx:52:        {...props}
+/home/z/my-project/src/components/ui/calendar.tsx:22:  ...props
+/home/z/my-project/src/components/ui/calendar.tsx:41:        ...formatters,
+/home/z/my-project/src/components/ui/calendar.tsx:125:        ...classNames,
+/home/z/my-project/src/components/ui/calendar.tsx:128:        Root: ({ className, rootRef, ...props }) => {
+/home/z/my-project/src/components/ui/calendar.tsx:134:              {...props}
+/home/z/my-project/src/components/ui/calendar.tsx:138:        Chevron: ({ className, orientation, ...props }) => {
+/home/z/my-project/src/components/ui/calendar.tsx:141:              <ChevronLeftIcon className={cn("size-4", className)} {...props} />
+/home/z/my-project/src/components/ui/calendar.tsx:149:                {...props}
+/home/z/my-project/src/components/ui/calendar.tsx:155:            <ChevronDownIcon className={cn("size-4", className)} {...props} />
+/home/z/my-project/src/components/ui/calendar.tsx:159:        WeekNumber: ({ children, ...props }) => {
+/home/z/my-project/src/components/ui/calendar.tsx:161:            <td {...props}>
+/home/z/my-project/src/components/ui/calendar.tsx:168:        ...components,
+/home/z/my-project/src/components/ui/calendar.tsx:170:      {...props}
+/home/z/my-project/src/components/ui/calendar.tsx:179:  ...props
+/home/z/my-project/src/components/ui/calendar.tsx:208:      {...props}
+/home/z/my-project/src/components/ui/avatar.tsx:10:  ...props
+/home/z/my-project/src/components/ui/avatar.tsx:19:      {...props}
+/home/z/my-project/src/components/ui/avatar.tsx:26:  ...props
+/home/z/my-project/src/components/ui/avatar.tsx:32:      {...props}
+/home/z/my-project/src/components/ui/avatar.tsx:39:  ...props
+/home/z/my-project/src/components/ui/avatar.tsx:48:      {...props}
+/home/z/my-project/src/components/ui/button.tsx:43:  ...props
+/home/z/my-project/src/components/ui/button.tsx:54:      {...props}
+/home/z/my-project/src/components/ui/card.tsx:5:function Card({ className, ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/card.tsx:13:      {...props}
+/home/z/my-project/src/components/ui/card.tsx:18:function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/card.tsx:26:      {...props}
+/home/z/my-project/src/components/ui/card.tsx:31:function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/card.tsx:36:      {...props}
+/home/z/my-project/src/components/ui/card.tsx:41:function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/card.tsx:46:      {...props}
+/home/z/my-project/src/components/ui/card.tsx:51:function CardAction({ className, ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/card.tsx:59:      {...props}
+/home/z/my-project/src/components/ui/card.tsx:64:function CardContent({ className, ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/card.tsx:69:      {...props}
+/home/z/my-project/src/components/ui/card.tsx:74:function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/card.tsx:79:      {...props}
+/home/z/my-project/src/components/ui/navigation-menu.tsx:12:  ...props
+/home/z/my-project/src/components/ui/navigation-menu.tsx:24:      {...props}
+/home/z/my-project/src/components/ui/navigation-menu.tsx:34:  ...props
+/home/z/my-project/src/components/ui/navigation-menu.tsx:43:      {...props}
+/home/z/my-project/src/components/ui/navigation-menu.tsx:50:  ...props
+/home/z/my-project/src/components/ui/navigation-menu.tsx:56:      {...props}
+/home/z/my-project/src/components/ui/navigation-menu.tsx:68:  ...props
+/home/z/my-project/src/components/ui/navigation-menu.tsx:74:      {...props}
+/home/z/my-project/src/components/ui/navigation-menu.tsx:87:  ...props
+/home/z/my-project/src/components/ui/navigation-menu.tsx:97:      {...props}
+/home/z/my-project/src/components/ui/navigation-menu.tsx:104:  ...props
+/home/z/my-project/src/components/ui/navigation-menu.tsx:118:        {...props}
+/home/z/my-project/src/components/ui/navigation-menu.tsx:126:  ...props
+/home/z/my-project/src/components/ui/navigation-menu.tsx:135:      {...props}
+/home/z/my-project/src/components/ui/navigation-menu.tsx:142:  ...props
+/home/z/my-project/src/components/ui/navigation-menu.tsx:151:      {...props}
+/home/z/my-project/src/components/ui/sheet.tsx:9:function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
+/home/z/my-project/src/components/ui/sheet.tsx:10:  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+/home/z/my-project/src/components/ui/sheet.tsx:14:  ...props
+/home/z/my-project/src/components/ui/sheet.tsx:16:  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
+/home/z/my-project/src/components/ui/sheet.tsx:20:  ...props
+/home/z/my-project/src/components/ui/sheet.tsx:22:  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />
+/home/z/my-project/src/components/ui/sheet.tsx:26:  ...props
+/home/z/my-project/src/components/ui/sheet.tsx:28:  return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
+/home/z/my-project/src/components/ui/sheet.tsx:33:  ...props
+/home/z/my-project/src/components/ui/sheet.tsx:42:      {...props}
+/home/z/my-project/src/components/ui/sheet.tsx:51:  ...props
+/home/z/my-project/src/components/ui/sheet.tsx:72:        {...props}
+/home/z/my-project/src/components/ui/sheet.tsx:84:function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/sheet.tsx:89:      {...props}
+/home/z/my-project/src/components/ui/sheet.tsx:94:function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
+/home/z/my-project/src/components/ui/sheet.tsx:99:      {...props}
+/home/z/my-project/src/components/ui/sheet.tsx:106:  ...props
+/home/z/my-project/src/components/ui/sheet.tsx:112:      {...props}
+/home/z/my-project/src/components/ui/sheet.tsx:119:  ...props
+/home/z/my-project/src/components/ui/sheet.tsx:125:      {...props}
+/home/z/my-project/src/components/ui/sidebar.tsx:63:  ...props
+/home/z/my-project/src/components/ui/sidebar.tsx:138:              ...style,
+/home/z/my-project/src/components/ui/sidebar.tsx:145:          {...props}
+/home/z/my-project/src/components/ui/sidebar.tsx:160:  ...props
+/home/z/my-project/src/components/ui/sidebar.tsx:176:        {...props}
+/home/z/my-project/src/components/ui/sidebar.tsx:185:      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
+/home/z/my-project/src/components/ui/sidebar.tsx:242:        {...props}
+/home/z/my-project/src/components/ui/sidebar.tsx:259:  ...props
+/home/z/my-project/src/components/ui/sidebar.tsx:274:      {...props}
+/home/z/my-project/src/components/ui/sidebar.tsx:282:function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
+/home/z/my-project/src/components/ui/sidebar.tsx:302:      {...props}
+/home/z/my-project/src/components/ui/sidebar.tsx:307:function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
+/home/z/my-project/src/components/ui/sidebar.tsx:316:      {...props}
+/home/z/my-project/src/components/ui/sidebar.tsx:323:  ...props
+/home/z/my-project/src/components/ui/sidebar.tsx:330:      {...props}
+
+[Showing results with pagination = limit: 250]

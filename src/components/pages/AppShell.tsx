@@ -91,11 +91,11 @@ export function AppShell({ active, onNav, nav, children }: { active: string; onN
           )}
         </div>
         {/* Footer text inside bottom bar on mobile */}
-        <div className="text-center py-0.5 text-[9px] text-muted-foreground/60">\u00a9 {new Date().getFullYear()} GS3D Printing \u00b7 Secure</div>
+        <div className="text-center py-0.5 text-[9px] text-muted-foreground/60">© {new Date().getFullYear()} GS3D Printing · Secure</div>
       </nav>
 
       {/* ── Desktop Footer (hidden on mobile since bottom bar replaces it) ── */}
-      <footer className="hidden lg:block mt-auto border-t border-border/60 glass shrink-0"><div className="flex items-center justify-between px-6 py-3 text-xs text-muted-foreground max-w-7xl mx-auto"><p>\u00a9 {new Date().getFullYear()} GS3D Printing \u2014 Enterprise Attendance System</p><p className="flex items-center gap-1.5"><span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />Liveness-verified \u00b7 Secure</p></div></footer>
+      <footer className="hidden lg:block mt-auto border-t border-border/60 glass shrink-0"><div className="flex items-center justify-between px-6 py-3 text-xs text-muted-foreground max-w-7xl mx-auto"><p>© {new Date().getFullYear()} GS3D Printing — Enterprise Attendance System</p><p className="flex items-center gap-1.5"><span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />Liveness-verified · Secure</p></div></footer>
     </div>
   )
 }

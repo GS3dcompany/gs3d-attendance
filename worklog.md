@@ -671,3 +671,28 @@ Stage Summary:
 - Server stability: watchdog.sh auto-restarts on crash
 - Production build runs at 256MB (vs 1.5GB dev compilation)
 - All code changes: lint clean, build passes
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix Unicode escape sequences showing as /u2026 and /u2022 in UI + restrict HOURLY salary type to FREELANCER only
+
+Work Log:
+- Searched entire codebase for Unicode escape sequences (\u2026, \u2022, \u2014, \u20b9, \u00a9, \u00b7)
+- Found instances in: page.tsx, LoginView.tsx, AppShell.tsx, PayrollPage.tsx
+- Replaced all escape sequences with actual Unicode characters:
+  - \u2026 → … (ellipsis)
+  - \u2022 → • (bullet) 
+  - \u2014 → — (em dash)
+  - \u20b9 → ₹ (rupee)
+  - \u00a9 → © (copyright)
+  - \u00b7 → · (middle dot)
+- Verified MembersPage.tsx already had HOURLY restriction at line 184: `const isDisabled = !isFreelancer && (type === 'PROJECT' || type === 'HOURLY')`
+- Added server-side validation in POST /api/members: auto-corrects HOURLY/PROJECT to MONTHLY for non-freelancer roles
+- Added server-side validation in PATCH /api/members/[id]: same restriction when updating salary type
+- Restarted server, confirmed compilation success and page loads with 200 status
+- ESLint passes with no errors
+
+Stage Summary:
+- Unicode escape sequences fixed across 4 files (page.tsx, LoginView.tsx, AppShell.tsx, PayrollPage.tsx)
+- HOURLY and PROJECT salary types now restricted to FREELANCER role in both frontend (disabled cards) and backend (API validation)
+- Server running stable after compilation
