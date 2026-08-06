@@ -20,9 +20,18 @@ export interface SyncResult {
   failed: number;
 }
 
+export interface EnqueueResult {
+  id: number | undefined;
+  /** True if the oldest queued event was dropped to make room. */
+  dropped: boolean;
+}
+
 const DB_NAME = "gs3d_attendance";
 const DB_VERSION = 1;
 const STORE_NAME = "offline_events";
+
+/** Maximum number of pending offline actions. Oldest dropped when full. */
+const MAX_QUEUE_SIZE = 50;
 
 /**
  * Returns true when running in a browser that supports IndexedDB.
@@ -85,18 +94,35 @@ function promisifyRequest<T>(req: IDBRequest<T>): Promise<T> {
 
 /**
  * Enqueue a single offline attendance event.
- * Returns the generated id (or undefined if not in a browser environment).
+ * Caps the queue at MAX_QUEUE_SIZE — when full, the oldest event
+ * (lowest id) is silently dropped to make room.
+ *
+ * Returns { id, dropped } so the caller can warn the user.
  */
 export async function enqueueOfflineEvent(
   event: OfflineEvent
-): Promise<number | undefined> {
-  if (!isBrowser()) return undefined;
+): Promise<EnqueueResult> {
+  if (!isBrowser()) return { id: undefined, dropped: false };
   const db = await openDb();
   try {
     const store = txStore(db, "readwrite");
+
+    // If at capacity, delete the oldest event (lowest auto-increment id)
+    let dropped = false;
+    const count = await promisifyRequest<number>(store.count());
+    if (count >= MAX_QUEUE_SIZE) {
+      const oldest = await promisifyRequest<OfflineEvent[]>(
+        store.getAll()
+      );
+      const minId = Math.min(...oldest.map((e) => e.id ?? Infinity));
+      if (minId !== Infinity) {
+        store.delete(minId);
+        dropped = true;
+      }
+    }
+
     const key = await promisifyRequest(store.add(event));
-    // Auto-increment keys are numbers; guard anyway.
-    return typeof key === "number" ? key : undefined;
+    return { id: typeof key === "number" ? key : undefined, dropped };
   } finally {
     db.close();
   }

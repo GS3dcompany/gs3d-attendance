@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
-import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
 import { apiFetch } from '@/lib/client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,12 +8,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Users, CheckCircle2, Plane, Clock, Activity } from 'lucide-react'
 import { ini, relT, getMS, CC } from './shared'
-
-// Lazy-load recharts to reduce initial compilation memory
-const RechartsBar = dynamic(
-  () => import('./RechartsBar'),
-  { ssr: false, loading: () => <Skeleton className="h-[250px]" /> }
-)
+import { RechartsBar } from './RechartsBar'
 
 export function DashboardOverview() {
   const [stats, setStats] = useState<any>(null)

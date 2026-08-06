@@ -12,7 +12,7 @@ interface RechartsBarProps {
   lineColors?: string[]
 }
 
-export default function RechartsBar({ type, data, loading, colors, xKey = 'day', lineKeys, lineColors }: RechartsBarProps) {
+export function RechartsBar({ type, data, loading, colors, xKey = 'day', lineKeys, lineColors }: RechartsBarProps) {
   if (loading || !data.length) return null
   const tooltipStyle = { borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--card)', fontSize: '12px' }
 

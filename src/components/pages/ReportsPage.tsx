@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
-import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
 import { apiFetch } from '@/lib/client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,12 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Calendar, TrendingUp, Timer, Clock } from 'lucide-react'
 import { fmtH, ini, sCol, getMS } from './shared'
-
-// Lazy-load recharts to reduce initial compilation memory
-const RechartsBar = dynamic(
-  () => import('./RechartsBar'),
-  { ssr: false, loading: () => <Skeleton className="h-[250px]" /> }
-)
+import { RechartsBar } from './RechartsBar'
 
 export function ReportsPage() {
   const [month, setMonth] = useState(getMS())

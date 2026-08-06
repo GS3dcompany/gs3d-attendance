@@ -879,3 +879,22 @@ Stage Summary:
 - Retention sweep: lazy cleanup of AuditLog (90d), RefreshToken (31d), PasswordReset (7d)
 - Files created: src/lib/selfie.ts, src/lib/retention.ts, scripts/migrate-selfies.ts
 - Files modified: 4 selfie upload routes + audit route
+
+---
+Task ID: 6
+Agent: main (Z.ai Code)
+Task: PRIORITY 6 — PERF & CODE QUALITY (final batch)
+
+Work Log:
+- **6-1 RECHARTS BUNDLE LAZY LOADING**: Deleted 3 dead code files that imported recharts directly (`src/components/ui/chart.tsx`, `src/components/attendance/reports.tsx`, `src/components/attendance/overview.tsx`) — confirmed they were not imported anywhere. Wrapped `DashboardOverview` and `ReportsPage` in `next/dynamic` with `ssr: false` in `src/app/page.tsx`, with Skeleton loading fallbacks matching each page's layout. Changed `RechartsBar.tsx` from default to named export. Removed redundant `next/dynamic` for `RechartsBar` inside `DashboardOverview.tsx` and `ReportsPage.tsx` since the parent page is now lazy-loaded.
+- **6-2 OFFLINE QUEUE CAP**: Added `MAX_QUEUE_SIZE = 50` constant to `src/lib/offline-queue.ts`. Modified `enqueueOfflineEvent` to return `EnqueueResult { id, dropped }` — when queue is at capacity, deletes the oldest event (lowest auto-increment id) before adding new one. Added `EnqueueResult` type export.
+- **6-3 CODE QUALITY**: Verified zero `catch (err: any)` in `src/app/api` and `src/lib`. Only client-side toast handlers (`catch (err: any) { toast.error(err?.message) }`) remain — low risk, cosmetic only.
+- **6-4 TECH_DEBT.md**: Updated all completed items with batch references (P2 Security, P3 Hardening, P4 Business Logic, P6 Perf). Marked calendar client-side filtering as intentional. Left selfie compression/retention as P5 planned items.
+- Build succeeded (NODE_OPTIONS="--max-old-space-size=4096"). Bundle: recharts code split into separate on-demand chunks.
+- Verified via agent-browser: login, Dashboard (with lazy-loaded charts), Reports tab (with lazy-loaded charts) — all render correctly with no console errors.
+
+Stage Summary:
+- Removed ~33KB dead recharts imports, split chart pages into lazy-loaded chunks
+- Offline queue now capped at 50 events with oldest-drop policy
+- TECH_DEBT.md fully updated — 13 items marked DONE across 4 batches
+- Remaining genuine debt: selfie storage scaling, sync scrypt, audit retention (planned P5), calendar server-side filtering (intentional)

@@ -1,14 +1,13 @@
 'use client'
 import React from 'react'
+import dynamic from 'next/dynamic'
 import { AuthProvider, useAuth } from '@/components/attendance/auth-context'
 import { NavProvider } from '@/components/attendance/nav-context'
 import { LoginView } from '@/components/pages/LoginView'
 import { AppShell } from '@/components/pages/AppShell'
-import { DashboardOverview } from '@/components/pages/DashboardOverview'
 import { CheckInOutPage } from '@/components/pages/CheckInOutPage'
 import { CalendarPage } from '@/components/pages/CalendarPage'
 import { AttRecords } from '@/components/pages/AttRecords'
-import { ReportsPage } from '@/components/pages/ReportsPage'
 import { MembersPage } from '@/components/pages/MembersPage'
 import { PayrollPage } from '@/components/pages/PayrollPage'
 import { OrgPage } from '@/components/pages/OrgPage'
@@ -20,6 +19,18 @@ import { RecyclePage } from '@/components/pages/RecyclePage'
 import { AuditPage } from '@/components/pages/AuditPage'
 import { ADM_NAV, FL_NAV, EMP_NAV } from '@/components/pages/nav-config'
 import { Loader2 } from 'lucide-react'
+import { Skeleton } from '@/components/ui/skeleton'
+
+// Lazy-load chart-heavy pages to keep Recharts (~200KB) out of initial bundle.
+// The RechartsBar component (which imports recharts) is also code-split within these pages.
+const DashboardOverview = dynamic(
+  () => import('@/components/pages/DashboardOverview').then(m => ({ default: m.DashboardOverview })),
+  { ssr: false, loading: () => <div className="space-y-6"><Skeleton className="h-8 w-48" /><div className="grid grid-cols-2 lg:grid-cols-4 gap-4">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div><div className="grid lg:grid-cols-3 gap-4"><Skeleton className="h-64 rounded-xl" /><Skeleton className="h-64 rounded-xl" /></div></div> }
+)
+const ReportsPage = dynamic(
+  () => import('@/components/pages/ReportsPage').then(m => ({ default: m.ReportsPage })),
+  { ssr: false, loading: () => <div className="space-y-6"><Skeleton className="h-8 w-48" /><div className="grid grid-cols-2 lg:grid-cols-4 gap-4">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div><Skeleton className="h-72 rounded-xl" /></div> }
+)
 
 function Gate() {
   const { user, loading } = useAuth()
