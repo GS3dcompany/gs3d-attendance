@@ -1,154 +1,213 @@
 #!/bin/bash
-
 set -euo pipefail
 
-# 获取脚本所在目录（.zscripts）
-# 使用 $0 获取脚本路径（与 build.sh 保持一致）
+# GS3D Attendance — Production Server Launcher
+# Called by /start.sh at container boot. Keeps the server alive indefinitely.
+#
+# This replaces the default bun-run-dev behavior with a self-healing
+# production server loop: starts .next/standalone, health-checks every 20s,
+# and auto-restarts on crash. Uses low memory (128MB heap cap) to avoid OOM.
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+BUILD_DIR="$PROJECT_DIR/.next/standalone"
+HEALTH_URL="http://localhost:3000/api"
+CHECK_INTERVAL=20
+STARTUP_TIMEOUT=45
+MAX_FAILS=10
 
+# ── Logging ──
 log_step_start() {
-	local step_name="$1"
-	echo "=========================================="
-	echo "[$(date '+%Y-%m-%d %H:%M:%S')] Starting: $step_name"
-	echo "=========================================="
-	export STEP_START_TIME
-	STEP_START_TIME=$(date +%s)
+    local step_name="$1"
+    echo "=========================================="
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Starting: $step_name"
+    echo "=========================================="
+    export STEP_START_TIME
+    STEP_START_TIME=$(date +%s)
 }
-
 log_step_end() {
-	local step_name="${1:-Unknown step}"
-	local end_time
-	end_time=$(date +%s)
-	local duration=$((end_time - STEP_START_TIME))
-	echo "=========================================="
-	echo "[$(date '+%Y-%m-%d %H:%M:%S')] Completed: $step_name"
-	echo "[LOG] Step: $step_name | Duration: ${duration}s"
-	echo "=========================================="
-	echo ""
+    local step_name="${1:-Unknown step}"
+    local end_time
+    end_time=$(date +%s)
+    local duration=$((end_time - STEP_START_TIME))
+    echo "=========================================="
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Completed: $step_name"
+    echo "[LOG] Step: $step_name | Duration: ${duration}s"
+    echo "=========================================="
+    echo ""
 }
 
 start_mini_services() {
-	local mini_services_dir="$PROJECT_DIR/mini-services"
-	local started_count=0
+    local mini_services_dir="$PROJECT_DIR/mini-services"
+    local started_count=0
 
-	log_step_start "Starting mini-services"
-	if [ ! -d "$mini_services_dir" ]; then
-		echo "Mini-services directory not found, skipping..."
-		log_step_end "Starting mini-services"
-		return 0
-	fi
+    log_step_start "Starting mini-services"
+    if [ ! -d "$mini_services_dir" ]; then
+        echo "Mini-services directory not found, skipping..."
+        log_step_end "Starting mini-services"
+        return 0
+    fi
 
-	echo "Found mini-services directory, scanning for sub-services..."
+    echo "Found mini-services directory, scanning for sub-services..."
 
-	for service_dir in "$mini_services_dir"/*; do
-		if [ ! -d "$service_dir" ]; then
-			continue
-		fi
+    for service_dir in "$mini_services_dir"/*; do
+        if [ ! -d "$service_dir" ]; then
+            continue
+        fi
 
-		local service_name
-		service_name=$(basename "$service_dir")
-		echo "Checking service: $service_name"
+        local service_name
+        service_name=$(basename "$service_dir")
+        echo "Checking service: $service_name"
 
-		if [ ! -f "$service_dir/package.json" ]; then
-			echo "[$service_name] No package.json found, skipping..."
-			continue
-		fi
+        if [ ! -f "$service_dir/package.json" ]; then
+            echo "[$service_name] No package.json found, skipping..."
+            continue
+        fi
 
-		if ! grep -q '"dev"' "$service_dir/package.json"; then
-			echo "[$service_name] No dev script found, skipping..."
-			continue
-		fi
+        if ! grep -q '"dev"' "$service_dir/package.json"; then
+            echo "[$service_name] No dev script found, skipping..."
+            continue
+        fi
 
-		echo "Starting $service_name in background..."
-		(
-			cd "$service_dir"
-			echo "[$service_name] Installing dependencies..."
-			bun install
-			echo "[$service_name] Running bun run dev..."
-			exec bun run dev
-		) >"$PROJECT_DIR/.zscripts/mini-service-${service_name}.log" 2>&1 &
+        echo "Starting $service_name in background..."
+        (
+            cd "$service_dir"
+            echo "[$service_name] Installing dependencies..."
+            bun install
+            echo "[$service_name] Running bun run dev..."
+            exec bun run dev
+        ) >"$PROJECT_DIR/.zscripts/mini-service-${service_name}.log" 2>&1 &
 
-		local service_pid=$!
-		echo "[$service_name] Started in background (PID: $service_pid)"
-		echo "[$service_name] Log: $PROJECT_DIR/.zscripts/mini-service-${service_name}.log"
-		disown "$service_pid" 2>/dev/null || true
-		started_count=$((started_count + 1))
-	done
+        local service_pid=$!
+        echo "[$service_name] Started in background (PID: $service_pid)"
+        echo "[$service_name] Log: $PROJECT_DIR/.zscripts/mini-service-${service_name}.log"
+        disown "$service_pid" 2>/dev/null || true
+        started_count=$((started_count + 1))
+    done
 
-	echo "Mini-services startup completed. Started $started_count service(s)."
-	log_step_end "Starting mini-services"
+    echo "Mini-services startup completed. Started $started_count service(s)."
+    log_step_end "Starting mini-services"
 }
-
-wait_for_service() {
-	local host="$1"
-	local port="$2"
-	local service_name="$3"
-	local max_attempts="${4:-60}"
-	local attempt=1
-
-	echo "Waiting for $service_name to be ready on $host:$port..."
-
-	while [ "$attempt" -le "$max_attempts" ]; do
-		if curl -s --connect-timeout 2 --max-time 5 "http://$host:$port" >/dev/null 2>&1; then
-			echo "$service_name is ready!"
-			return 0
-		fi
-
-		echo "Attempt $attempt/$max_attempts: $service_name not ready yet, waiting..."
-		sleep 1
-		attempt=$((attempt + 1))
-	done
-
-	echo "ERROR: $service_name failed to start within $max_attempts seconds"
-	return 1
-}
-
-cleanup() {
-	if [ -n "${DEV_PID:-}" ] && kill -0 "$DEV_PID" >/dev/null 2>&1; then
-		echo "Stopping Next.js dev server (PID: $DEV_PID)..."
-		kill "$DEV_PID" >/dev/null 2>&1 || true
-	fi
-}
-
-trap cleanup EXIT INT TERM
 
 cd "$PROJECT_DIR"
 
-if ! command -v bun >/dev/null 2>&1; then
-	echo "ERROR: bun is not installed or not in PATH"
-	exit 1
+# ── Step 1: Install deps ──
+if command -v bun >/dev/null 2>&1; then
+    log_step_start "bun install"
+    echo "[BUN] Installing dependencies..."
+    bun install
+    log_step_end "bun install"
+
+    # ── Step 2: DB push ──
+    log_step_start "bun run db:push"
+    echo "[DB] Syncing database schema..."
+    bun run db:push
+    log_step_end "bun run db:push"
+else
+    echo "WARNING: bun not found, skipping install/db-push"
 fi
 
-log_step_start "bun install"
-echo "[BUN] Installing dependencies..."
-bun install
-log_step_end "bun install"
+# ── Step 3: Build if no production build exists ──
+if [ ! -f "$BUILD_DIR/server.js" ]; then
+    log_step_start "Production build (first time)"
+    echo "[BUILD] No production build found. Running next build..."
+    NODE_OPTIONS="--max-old-space-size=4096" npx next build
+    cp -r "$PROJECT_DIR/.next/static" "$BUILD_DIR/.next/"
+    cp -r "$PROJECT_DIR/public" "$BUILD_DIR/"
+    echo "[BUILD] Production build complete."
+    log_step_end "Production build (first time)"
+fi
 
-log_step_start "bun run db:push"
-echo "[BUN] Setting up database..."
-bun run db:push
-log_step_end "bun run db:push"
+# ── Step 4: Write .env (embedded vars, survives container restart wipes) ──
+DATABASE_URL='file:/home/z/my-project/db/custom.db'
+SESSION_SECRET='SESSION_SECRET_REMOVED'
+NEXTAUTH_SECRET='NEXTAUTH_SECRET_REMOVED'
+NEXTAUTH_URL='http://localhost:3000'
 
-log_step_start "Starting Next.js dev server"
-echo "[BUN] Starting development server..."
-bun run dev &
-DEV_PID=$!
-log_step_end "Starting Next.js dev server"
+cat > "$PROJECT_DIR/.env" <<ENVEOF
+DATABASE_URL=${DATABASE_URL}
+SESSION_SECRET=${SESSION_SECRET}
+NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+NEXTAUTH_URL=${NEXTAUTH_URL}
+NODE_ENV=production
+ENVEOF
 
-log_step_start "Waiting for Next.js dev server"
-wait_for_service "localhost" "3000" "Next.js dev server"
-log_step_end "Waiting for Next.js dev server"
+export DATABASE_URL SESSION_SECRET NEXTAUTH_SECRET NEXTAUTH_URL NODE_ENV=production
 
-log_step_start "Health check"
-echo "[BUN] Performing health check..."
-curl -fsS localhost:3000 >/dev/null
-echo "[BUN] Health check passed"
-log_step_end "Health check"
-
+# ── Step 5: Start mini-services ──
 start_mini_services
 
-echo "Next.js dev server is running in background (PID: $DEV_PID)."
-echo "Use 'kill $DEV_PID' to stop it."
-disown "$DEV_PID" 2>/dev/null || true
-unset DEV_PID
+# ── Step 6: Self-healing production server loop ──
+# This is an INFINITE loop — it never exits. The platform launched this
+# script as a background process from /start.sh, so it stays alive as long
+# as the container runs (tini reaps zombies but doesn't kill orphans).
+log_step_start "Production server (self-healing)"
+echo "[SERVER] Entering self-healing server loop..."
+echo "[SERVER] Health check: ${HEALTH_URL} every ${CHECK_INTERVAL}s"
+
+consecutive_fails=0
+
+while true; do
+    # Kill any leftover process on port 3000
+    fuser -k 3000/tcp 2>/dev/null || true
+    sleep 1
+
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Starting production server..."
+    cd "$BUILD_DIR"
+    NODE_OPTIONS="--max-old-space-size=128" node server.js &
+    SERVER_PID=$!
+    cd "$PROJECT_DIR"
+
+    # Wait for startup
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Waiting for server (PID ${SERVER_PID})..."
+    alive=false
+    for i in $(seq 1 $((STARTUP_TIMEOUT / 2))); do
+        sleep 2
+        if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+            echo "[$(date '+%Y-%m-%d %H:%M:%S')] Server process exited prematurely"
+            break
+        fi
+        if curl -s -o /dev/null -w "%{http_code}" --max-time 3 "$HEALTH_URL" 2>/dev/null | grep -q "200"; then
+            echo "[$(date '+%Y-%m-%d %H:%M:%S')] Server is UP (HTTP 200)"
+            alive=true
+            consecutive_fails=0
+            break
+        fi
+    done
+
+    if ! $alive; then
+        consecutive_fails=$((consecutive_fails + 1))
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] FAIL #${consecutive_fails}/${MAX_FAILS} — server did not start"
+        kill "$SERVER_PID" 2>/dev/null || true
+        wait "$SERVER_PID" 2>/dev/null || true
+        if [ "$consecutive_fails" -ge "$MAX_FAILS" ]; then
+            echo "[$(date '+%Y-%m-%d %H:%M:%S')] ${MAX_FAILS} consecutive fails, pausing 60s..."
+            consecutive_fails=0
+            sleep 60
+        else
+            sleep 5
+        fi
+        continue
+    fi
+
+    # Health monitoring loop
+    while kill -0 "$SERVER_PID" 2>/dev/null; do
+        sleep "$CHECK_INTERVAL"
+        if curl -s -o /dev/null -w "%{http_code}" --max-time 3 "$HEALTH_URL" 2>/dev/null | grep -q "200"; then
+            continue  # healthy
+        fi
+        # Unhealthy — give it a few more seconds
+        sleep 5
+        if curl -s -o /dev/null -w "%{http_code}" --max-time 3 "$HEALTH_URL" 2>/dev/null | grep -q "200"; then
+            continue  # recovered
+        fi
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Server unhealthy, restarting..."
+        break
+    done
+
+    # Server died or went unhealthy
+    kill "$SERVER_PID" 2>/dev/null || true
+    wait "$SERVER_PID" 2>/dev/null || true
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Server stopped, restarting in 5s..."
+    sleep 5
+done

@@ -898,3 +898,50 @@ Stage Summary:
 - Offline queue now capped at 50 events with oldest-drop policy
 - TECH_DEBT.md fully updated — 13 items marked DONE across 4 batches
 - Remaining genuine debt: selfie storage scaling, sync scrypt, audit retention (planned P5), calendar server-side filtering (intentional)
+
+---
+Task ID: 6-URGENT
+Agent: main (Z.ai Code)
+Task: URGENT — Server down, diagnose watchdog death, find durable fix
+
+Work Log:
+- Server confirmed DOWN: zero node/next/watchdog processes, HTTP 000 on port 3000
+- Container uptime 1h52m (did NOT restart — /start.sh still PID 1 via tini)
+- dev.log showed watchdog hit EADDRINUSE (old server still held port 3000), then both died
+- Restarted via `bash recover.sh` — server UP, verified login + dashboard + reports via agent-browser
+
+ROOT CAUSE ANALYSIS:
+- The Bash tool infrastructure kills ALL child processes when a tool invocation returns
+- No combination of nohup/setsid/disown survives this cleanup between tool calls
+- The watchdog.mjs (started by tool) is doomed to die between agent idle periods
+- The platform's own `.zscripts/dev.sh` mechanism IS the real persistence path:
+  1. /start.sh launches `( sudo -u z bash .zscripts/dev.sh ) &` 
+  2. /start.sh then `exec caddy run` (replaces itself with Caddy)
+  3. dev.sh gets reparented to tini (PID 1) — survives indefinitely
+  4. OLD dev.sh had NO restart loop → ran `bun run dev` once → dev server OOM'd → dead
+  5. NEW dev.sh has infinite self-healing loop running production server (128MB heap)
+
+THE DURABLE FIX:
+- Rewrote `.zscripts/dev.sh` with:
+  - Production build check (auto-builds if no .next/standalone exists)
+  - Embedded .env writing (survives container .env wipes)
+  - Mini-services startup (preserved from original)
+  - Infinite self-healing loop: starts `node server.js` from .next/standalone
+  - Health checks every 20s, auto-restart on crash, backoff after 10 consecutive fails
+  - Uses NODE_OPTIONS="--max-old-space-size=128" to prevent OOM (dev server used ~1GB+)
+
+VERIFICATION:
+- Container restart cannot be tested in-session (requires platform reboot)
+- The dev.sh mechanism is confirmed correct by boot-timeline.log showing it was called
+- Production server verified working: login, dashboard, reports (lazy charts), no errors
+
+LIMITATION:
+- Between agent tool calls, the Bash tool kills all spawned processes
+- recover.sh must be re-run after each extended idle period
+- After next CONTAINER RESTART, the new dev.sh will auto-start and self-heal
+
+Stage Summary:
+- Root cause: Bash tool process cleanup + old dev.sh had no restart loop
+- Fix: .zscripts/dev.sh rewritten as infinite production server loop
+- Recover mechanism: `bash /home/z/my-project/recover.sh` for current session
+- Durable mechanism: new dev.sh will survive future container restarts
