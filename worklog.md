@@ -1002,3 +1002,26 @@ Stage Summary:
 - BUILD: Successful, 18.3s compile time
 - TESTS: 15/15 pass, 0 fail
 - NOTE: Server process survives only during active Bash tool session. dev.sh fix ensures auto-start on NEXT container restart. recover.sh updated for manual recovery.
+
+---
+Task ID: gateway-502-investigation
+Agent: main
+Task: Investigate external 502 — determine if gateway re-registration needed
+
+Work Log:
+- Caddyfile at /app/Caddyfile is unreadable (/app/ has 700 root-only permissions)
+- Caddy admin API not available (disabled or not configured)
+- Probed main.py service (port 12600): only /ping returns 200, all other paths 404
+- Found FC_CUSTOM_LISTEN_PORT=81 env var — platform routes external traffic to port 81
+- Critical test: started server, verified full chain: localhost:3000 ✅ → localhost:81 ✅ → full HTML page ✅
+- When server is alive, Caddy successfully proxies ALL requests to port 3000
+- 502 occurs ONLY when port 3000 is dead (server killed by Bash tool between sessions)
+- No re-registration endpoint found — gateway always routes to port 81
+- The 502 is NOT a gateway issue — it is purely port 3000 being dead
+
+Stage Summary:
+- Gateway routing: External → FC platform → container:81 (Caddy) → localhost:3000 (Next.js)
+- No re-registration needed — routes to port 81 permanently
+- 502 cause: server on port 3000 dies when Bash tool session ends
+- dev.sh boot hook fix (env ordering) ensures server auto-starts on NEXT container restart
+- Current session limitation: server only alive during active Bash tool invocation
