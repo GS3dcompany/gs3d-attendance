@@ -28,7 +28,7 @@ const MAX_BACKUPS = 10;            // keep last N snapshots
 
 // ── Embedded environment (survives .env wipes on container restart) ──
 const ENV = {
-  DATABASE_URL: 'postgresql://postgres:SUPABASE_DB_PASSWORD_REMOVED@db.fkrnwpugpxzhrbogwvwj.supabase.co:5432/postgres?sslmode=require',
+  DATABASE_URL: 'postgresql://postgres:SUPABASE_DB_PASSWORD_REMOVED@db.fkrnwpugpxzhrbogwvwj.supabase.co:6543/postgres?pgbouncer=true',
   SESSION_SECRET: 'SESSION_SECRET_REMOVED',
   NEXTAUTH_SECRET: 'NEXTAUTH_SECRET_REMOVED',
   NEXTAUTH_URL: 'http://localhost:3020',

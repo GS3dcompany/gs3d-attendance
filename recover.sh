@@ -18,11 +18,18 @@ cd /home/z/my-project
 # ── Ensure .env has required vars (preserve existing values) ──
 if [ ! -f ".env" ]; then
     cat > .env <<'ENVEOF'
-DATABASE_URL=postgresql://postgres:SUPABASE_DB_PASSWORD_REMOVED@db.fkrnwpugpxzhrbogwvwj.supabase.co:5432/postgres?sslmode=require
+DATABASE_URL=postgresql://postgres:SUPABASE_DB_PASSWORD_REMOVED@db.fkrnwpugpxzhrbogwvwj.supabase.co:6543/postgres?pgbouncer=true
 SESSION_SECRET=SESSION_SECRET_REMOVED
 NEXTAUTH_SECRET=NEXTAUTH_SECRET_REMOVED
 NEXTAUTH_URL=http://localhost:3020
 NODE_ENV=production
+PORT=3020
+NEXT_PUBLIC_SUPABASE_URL=https://fkrnwpugpxzhrbogwvwj.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=SUPABASE_PUBLISHABLE_KEY_REMOVED
+SUPABASE_URL=https://fkrnwpugpxzhrbogwvwj.supabase.co
+SUPABASE_PUBLISHABLE_KEY=SUPABASE_PUBLISHABLE_KEY_REMOVED
+SUPABASE_SECRET_KEY=SUPABASE_SECRET_KEY_REMOVED
+SUPABASE_JWKS_URL=https://fkrnwpugpxzhrbogwvwj.supabase.co/auth/v1/.well-known/jwks.json
 ENVEOF
 fi
 
