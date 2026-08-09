@@ -6,7 +6,7 @@
 #   bash /home/z/my-project/recover.sh
 #
 # This starts the production server (or dev fallback) with proper env vars.
-# After running, the server will be at http://localhost:3000
+# After running, the server will be at http://localhost:3020
 # NOTE: This script's background process will survive as long as the
 # bash session that launched it is alive. For persistent uptime, the
 # container must restart so /start.sh invokes .zscripts/dev.sh.
@@ -15,14 +15,16 @@ set -uo pipefail
 
 cd /home/z/my-project
 
-# ── Write .env (in case start.sh only wrote DATABASE_URL) ──
-cat > .env <<'ENVEOF'
-DATABASE_URL=file:/home/z/my-project/db/custom.db
+# ── Ensure .env has required vars (preserve existing values) ──
+if [ ! -f ".env" ]; then
+    cat > .env <<'ENVEOF'
+DATABASE_URL=postgresql://postgres:SUPABASE_DB_PASSWORD_REMOVED@db.fkrnwpugpxzhrbogwvwj.supabase.co:5432/postgres?sslmode=require
 SESSION_SECRET=SESSION_SECRET_REMOVED
 NEXTAUTH_SECRET=NEXTAUTH_SECRET_REMOVED
-NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_URL=http://localhost:3020
 NODE_ENV=production
 ENVEOF
+fi
 
 export DATABASE_URL SESSION_SECRET NEXTAUTH_SECRET NEXTAUTH_URL NODE_ENV=production
 
@@ -65,7 +67,7 @@ for i in $(seq 1 30); do
         echo "❌ Server process exited unexpectedly. Check server.log"
         exit 1
     fi
-    if curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://localhost:3000/api 2>/dev/null | grep -q "200"; then
+    if curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://localhost:3020/api 2>/dev/null | grep -q "200"; then
         echo "✅ Server is UP (HTTP 200)"
         echo ""
         echo "Logs: tail -f /home/z/my-project/server.log"

@@ -4,7 +4,7 @@
 # Restarts the server if it's down
 
 LOG="/home/z/my-project/server.log"
-PORT=3000
+PORT=3020
 
 HTTP=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "http://localhost:$PORT" 2>/dev/null)
 if ! echo "$HTTP" | grep -qE "200|30[0-9]"; then

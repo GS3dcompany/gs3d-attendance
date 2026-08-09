@@ -3,7 +3,7 @@
 # Restarts the server if it ever dies (auto-restart)
 PROJECT_DIR="/home/z/my-project"
 LOG="$PROJECT_DIR/server.log"
-PORT=3000
+PORT=3020
 
 fail_count=0
 server_pid=""

@@ -18,7 +18,7 @@ const LOG = `${PROJECT}/watchdog.log`;
 const BUILD_DIR = `${PROJECT}/.next/standalone`;
 const DB_PATH = `${PROJECT}/db/custom.db`;
 const BACKUP_DIR = `${PROJECT}/db/backups`;
-const HEALTH_URL = 'http://localhost:3000/api';
+const HEALTH_URL = 'http://localhost:3020/api';
 const CHECK_INTERVAL = 20_000;     // 20s between health checks
 const SNAPSHOT_INTERVAL = 6 * 3600_000; // 6h between DB snapshots
 const STARTUP_TIMEOUT = 45_000;    // 45s to become healthy
@@ -28,12 +28,19 @@ const MAX_BACKUPS = 10;            // keep last N snapshots
 
 // ── Embedded environment (survives .env wipes on container restart) ──
 const ENV = {
-  DATABASE_URL: 'file:/home/z/my-project/db/custom.db',
+  DATABASE_URL: 'postgresql://postgres:SUPABASE_DB_PASSWORD_REMOVED@db.fkrnwpugpxzhrbogwvwj.supabase.co:5432/postgres?sslmode=require',
   SESSION_SECRET: 'SESSION_SECRET_REMOVED',
   NEXTAUTH_SECRET: 'NEXTAUTH_SECRET_REMOVED',
-  NEXTAUTH_URL: 'http://localhost:3000',
+  NEXTAUTH_URL: 'http://localhost:3020',
   NODE_ENV: 'production',
   NODE_OPTIONS: '--max-old-space-size=128',
+  PORT: '3020',
+  NEXT_PUBLIC_SUPABASE_URL: 'https://fkrnwpugpxzhrbogwvwj.supabase.co',
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'SUPABASE_PUBLISHABLE_KEY_REMOVED',
+  SUPABASE_URL: 'https://fkrnwpugpxzhrbogwvwj.supabase.co',
+  SUPABASE_PUBLISHABLE_KEY: 'SUPABASE_PUBLISHABLE_KEY_REMOVED',
+  SUPABASE_SECRET_KEY: 'SUPABASE_SECRET_KEY_REMOVED',
+  SUPABASE_JWKS_URL: 'https://fkrnwpugpxzhrbogwvwj.supabase.co/auth/v1/.well-known/jwks.json',
 };
 
 // ── Helpers ──
@@ -124,7 +131,7 @@ async function startServer() {
     return null;
   }
 
-  log('Starting server on port 3000...');
+  log('Starting server on port 3020...');
   const child = spawn('bun', ['server.js'], {
     cwd: BUILD_DIR,
     env: { ...process.env, ...ENV },

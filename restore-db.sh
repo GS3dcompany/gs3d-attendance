@@ -14,7 +14,7 @@
 # This script:
 #   1. Validates the backup file exists and is a valid SQLite DB
 #   2. Records pre-restore user count
-#   3. Stops the server (kills node/bun on port 3000)
+#   3. Stops the server (kills node/bun on port 3020)
 #   4. Replaces db/custom.db with the backup
 #   5. Restarts the server (via watchdog or recover.sh)
 #   6. Verifies health + user count matches pre-restore
@@ -96,7 +96,7 @@ echo "  Backup file size: $(du -h "$BACKUP_FILE" | cut -f1)"
 # Stop the server
 echo ""
 echo "Stopping server..."
-fuser -k 3000/tcp 2>/dev/null || true
+fuser -k 3020/tcp 2>/dev/null || true
 sleep 2
 
 # Create backup of current DB (safety net)
@@ -135,7 +135,7 @@ fi
 echo ""
 echo "Verification:"
 for i in $(seq 1 15); do
-    if curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://localhost:3000/api 2>/dev/null | grep -q "200"; then
+    if curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://localhost:3020/api 2>/dev/null | grep -q "200"; then
         echo "  ✓ Server is UP"
         break
     fi
@@ -162,5 +162,5 @@ if [ "$POST_USER_COUNT" != "ERROR" ]; then
     echo "  Post-restore users: $POST_USER_COUNT"
 else
     echo "⚠️  Restore done but verification failed (server may still be starting)"
-    echo "  Check: curl http://localhost:3000/api"
+    echo "  Check: curl http://localhost:3020/api"
 fi
