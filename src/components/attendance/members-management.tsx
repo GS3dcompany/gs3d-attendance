@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
-import { UserPlus, Trash2, Users, ShieldCheck, Search, Loader2, Power, KeyRound, FileUp, FileDown, Pencil } from 'lucide-react'
+import { UserPlus, Trash2, Users, ShieldCheck, Search, Loader2, Power, KeyRound, FileUp, FileDown, Pencil, Mail, Copy, Check } from 'lucide-react'
 import type { Member, Department, Designation, Shift } from './org-types'
 
 const emptyForm = { name: '', email: '', password: '', employeeId: '', departmentId: '', designationId: '', shiftId: '', phone: '', role: 'EMPLOYEE', joiningDate: '', emergencyContact: '', managerId: '' }
@@ -43,6 +43,11 @@ export function MembersManagement() {
   const [importFile, setImportFile] = useState<File | null>(null)
   const [importDefaultPass, setImportDefaultPass] = useState('employee123')
   const [importing, setImporting] = useState(false)
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const [inviteForm, setInviteForm] = useState({ email: '', role: 'EMPLOYEE', departmentId: '', designationId: '', shiftId: '' })
+  const [inviting, setInviting] = useState(false)
+  const [inviteLink, setInviteLink] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -105,6 +110,21 @@ export function MembersManagement() {
     try { const fd = new FormData(); fd.append('file', importFile); fd.append('defaultPassword', importDefaultPass); const r = await apiFetch<{ imported: number; skipped: number; errors: string[] }>('/api/employees/import', { method: 'POST', body: fd }); toast.success('Import complete', { description: `${r.imported} added, ${r.skipped} skipped` }); setImportOpen(false); setImportFile(null); await load() }
     catch (e: any) { toast.error(e?.message) } finally { setImporting(false) }
   }
+  const handleInvite = async (e: React.FormEvent) => {
+    e.preventDefault(); setInviting(true); setInviteLink(null)
+    try {
+      const res = await apiFetch<{ link: string }>('/api/invitations', { method: 'POST', body: JSON.stringify(inviteForm) })
+      setInviteLink(res.link)
+      toast.success('Invitation created')
+      await load()
+    } catch (err: any) { toast.error(err?.message) } finally { setInviting(false) }
+  }
+  const copyLink = () => {
+    if (!inviteLink) return
+    navigator.clipboard.writeText(inviteLink)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
 
   const adminCount = members.filter((m) => m.role === 'ADMIN' && m.active).length
 
@@ -117,6 +137,7 @@ export function MembersManagement() {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setImportOpen(true)}><FileUp className="h-4 w-4 mr-1.5" /> Bulk Import</Button>
+          <Button variant="secondary" onClick={() => { setInviteForm({ email: '', role: 'EMPLOYEE', departmentId: '', designationId: '', shiftId: '' }); setInviteLink(null); setInviteOpen(true) }}><Mail className="h-4 w-4 mr-1.5" /> Invite</Button>
           <Button onClick={openAdd}><UserPlus className="h-4 w-4 mr-2" /> Add Member</Button>
         </div>
       </div>
@@ -219,6 +240,35 @@ export function MembersManagement() {
       <Dialog open={!!resetTarget} onOpenChange={(o) => !resetting && setResetTarget(null)}>
         <DialogContent className="sm:max-w-sm"><DialogHeader><DialogTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-primary" /> Reset Password</DialogTitle><DialogDescription>Set a new password for {resetTarget?.name}.</DialogDescription></DialogHeader>
           <form onSubmit={handleReset} className="space-y-3"><div className="space-y-1.5"><Label>New password</Label><Input type="text" value={resetPass} onChange={(e) => setResetPass(e.target.value)} required minLength={6} /></div><DialogFooter><Button type="button" variant="outline" onClick={() => setResetTarget(null)} disabled={resetting}>Cancel</Button><Button type="submit" disabled={resetting}>{resetting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Reset</Button></DialogFooter></form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Invite dialog */}
+      <Dialog open={inviteOpen} onOpenChange={(o) => !inviting && setInviteOpen(o)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Mail className="h-5 w-5 text-primary" /> Invite Employee</DialogTitle><DialogDescription>Generate a sign-up link. Share it with the employee via email or chat.</DialogDescription></DialogHeader>
+          {!inviteLink ? (
+            <form onSubmit={handleInvite} className="space-y-3">
+              <div className="space-y-1.5"><Label>Email *</Label><Input type="email" value={inviteForm.email} onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })} required /></div>
+              <div className="space-y-1.5"><Label>Role</Label><Select value={inviteForm.role} onValueChange={(v) => setInviteForm({ ...inviteForm, role: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="EMPLOYEE">Employee</SelectItem><SelectItem value="MANAGER">Manager</SelectItem><SelectItem value="FREELANCER">Freelancer</SelectItem></SelectContent></Select></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5"><Label>Department</Label><Select value={inviteForm.departmentId || 'none'} onValueChange={(v) => setInviteForm({ ...inviteForm, departmentId: v === 'none' ? '' : v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent><SelectItem value="none">—</SelectItem>{departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></div>
+                <div className="space-y-1.5"><Label>Designation</Label><Select value={inviteForm.designationId || 'none'} onValueChange={(v) => setInviteForm({ ...inviteForm, designationId: v === 'none' ? '' : v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent><SelectItem value="none">—</SelectItem>{designations.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></div>
+              </div>
+              <div className="space-y-1.5"><Label>Shift</Label><Select value={inviteForm.shiftId || 'none'} onValueChange={(v) => setInviteForm({ ...inviteForm, shiftId: v === 'none' ? '' : v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent><SelectItem value="none">—</SelectItem>{shifts.map((s) => <SelectItem key={s.id} value={s.id}>{s.name} ({s.startTime}-{s.endTime})</SelectItem>)}</SelectContent></Select></div>
+              <DialogFooter className="pt-2"><Button type="button" variant="outline" onClick={() => setInviteOpen(false)} disabled={inviting}>Cancel</Button><Button type="submit" disabled={inviting}>{inviting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Mail className="h-4 w-4 mr-2" />} Generate Link</Button></DialogFooter>
+            </form>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">Share this link with the employee. It expires in 7 days.</p>
+              <div className="flex gap-2">
+                <Input value={inviteLink} readOnly className="font-mono text-xs" />
+                <Button variant="outline" size="icon" onClick={copyLink}><Copy className="h-4 w-4" /></Button>
+              </div>
+              {copied && <p className="text-xs text-emerald-600">Copied to clipboard!</p>}
+              <DialogFooter><Button variant="outline" onClick={() => { setInviteOpen(false); setInviteLink(null) }}>Done</Button></DialogFooter>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 

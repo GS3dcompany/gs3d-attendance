@@ -3,7 +3,7 @@
 # This script ensures .env vars are set and server starts/stays running
 # Call this from /start.sh or any process manager
 
-export DATABASE_URL="postgresql://postgres:SUPABASE_DB_PASSWORD_REMOVED@db.fkrnwpugpxzhrbogwvwj.supabase.co:5432/postgres?sslmode=require"
+export DATABASE_URL="postgresql://postgres:SUPABASE_DB_PASSWORD_REMOVED@db.fkrnwpugpxzhrbogwvwj.supabase.co:6543/postgres?pgbouncer=true"
 export SESSION_SECRET="SESSION_SECRET_REMOVED"
 export NEXTAUTH_SECRET="NEXTAUTH_SECRET_REMOVED"
 export NEXTAUTH_URL="http://localhost:3020"

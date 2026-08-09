@@ -236,14 +236,34 @@ model AuditLog {
 }
 
 model Notification {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title     String
-  body      String?
-  type      String   @default("INFO") // INFO | SUCCESS | WARNING | ATTENDANCE | LEAVE
-  read      Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  body        String?
+  type        String   @default("INFO") // INFO | SUCCESS | WARNING | ATTENDANCE | LEAVE
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+// ─── Invitations ────────────────────────────────────────────────
+model Invitation {
+  id          String   @id @default(cuid())
+  email       String
+  token       String   @unique
+  role        String   @default("EMPLOYEE")
+  departmentId String?
+  designationId String?
+  shiftId     String?
+  managerId   String?
+  status      String   @default("PENDING") // PENDING | ACCEPTED | EXPIRED
+  createdBy   String
+  acceptedAt  DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([token])
+  @@index([email])
 }
 
 // ─── System config (singleton row id="default") ──────────────────
