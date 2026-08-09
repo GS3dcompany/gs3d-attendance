@@ -1,5 +1,5 @@
 #!/bin/bash
-set -euo pipefail
+set -uo pipefail
 
 # GS3D Attendance — Production Server Launcher
 # Called by /start.sh at container boot. Keeps the server alive indefinitely.
@@ -107,18 +107,7 @@ else
     echo "WARNING: bun not found, skipping install/db-push"
 fi
 
-# ── Step 3: Build if no production build exists ──
-if [ ! -f "$BUILD_DIR/server.js" ]; then
-    log_step_start "Production build (first time)"
-    echo "[BUILD] No production build found. Running next build..."
-    NODE_OPTIONS="--max-old-space-size=4096" npx next build
-    cp -r "$PROJECT_DIR/.next/static" "$BUILD_DIR/.next/"
-    cp -r "$PROJECT_DIR/public" "$BUILD_DIR/"
-    echo "[BUILD] Production build complete."
-    log_step_end "Production build (first time)"
-fi
-
-# ── Step 4: Write .env (embedded vars, survives container restart wipes) ──
+# ── Step 3: Write .env FIRST (build needs SESSION_SECRET at compile time) ──
 DATABASE_URL='file:/home/z/my-project/db/custom.db'
 SESSION_SECRET='SESSION_SECRET_REMOVED'
 NEXTAUTH_SECRET='NEXTAUTH_SECRET_REMOVED'
@@ -134,10 +123,33 @@ ENVEOF
 
 export DATABASE_URL SESSION_SECRET NEXTAUTH_SECRET NEXTAUTH_URL NODE_ENV=production
 
+# ── Step 4: Build if no production build exists ──
+if [ ! -f "$BUILD_DIR/server.js" ]; then
+    log_step_start "Production build (first time)"
+    echo "[BUILD] No production build found. Running next build..."
+    if ! NODE_OPTIONS="--max-old-space-size=4096" npx next build 2>&1; then
+        echo "[BUILD] Build failed, falling back to dev server..."
+        log_step_end "Production build (first time)"
+    else
+        cp -r "$PROJECT_DIR/.next/static" "$BUILD_DIR/.next/"
+        cp -r "$PROJECT_DIR/public" "$BUILD_DIR/"
+        echo "[BUILD] Production build complete."
+        log_step_end "Production build (first time)"
+    fi
+fi
+
 # ── Step 5: Start mini-services ──
 start_mini_services
 
-# ── Step 6: Self-healing production server loop ──
+# ── Step 6: Self-healing server loop ──
+# Uses production server if build exists, else falls back to bun run dev
+SERVER_CMD=""
+if [ -f "$BUILD_DIR/server.js" ]; then
+    SERVER_CMD="production"
+else
+    echo "[SERVER] No production build, will use bun run dev"
+    SERVER_CMD="dev"
+fi
 # This is an INFINITE loop — it never exits. The platform launched this
 # script as a background process from /start.sh, so it stays alive as long
 # as the container runs (tini reaps zombies but doesn't kill orphans).
@@ -177,11 +189,17 @@ while true; do
     fuser -k 3000/tcp 2>/dev/null || true
     sleep 1
 
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Starting production server..."
-    cd "$BUILD_DIR"
-    NODE_OPTIONS="--max-old-space-size=128" node server.js &
-    SERVER_PID=$!
-    cd "$PROJECT_DIR"
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Starting server (${SERVER_CMD} mode)..."
+    if [ "$SERVER_CMD" = "production" ]; then
+        cd "$BUILD_DIR"
+        NODE_OPTIONS="--max-old-space-size=128" node server.js &
+        SERVER_PID=$!
+        cd "$PROJECT_DIR"
+    else
+        cd "$PROJECT_DIR"
+        bun run dev &
+        SERVER_PID=$!
+    fi
 
     # Wait for startup
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Waiting for server (PID ${SERVER_PID})..."
@@ -219,7 +237,6 @@ while true; do
     while kill -0 "$SERVER_PID" 2>/dev/null; do
         sleep "$CHECK_INTERVAL"
         # Periodic snapshot
-        local now elapsed
         now=$(date +%s)
         elapsed=$((now - last_snapshot))
         if [ "$elapsed" -ge "$SNAPSHOT_INTERVAL" ]; then
@@ -241,6 +258,10 @@ while true; do
     # Server died or went unhealthy
     kill "$SERVER_PID" 2>/dev/null || true
     wait "$SERVER_PID" 2>/dev/null || true
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Server stopped, restarting in 5s..."
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Server stopped, restarting in 5s..."
     sleep 5
 done
+
+# Should never reach here
+echo "[SERVER] ERROR: self-healing loop exited unexpectedly!"
+exit 1

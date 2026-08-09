@@ -975,3 +975,30 @@ Stage Summary:
 - Restore: restore-db.sh handles zip/db files, safety backup, verify
 - Test suite: 15 tests, all green
 - 5 snapshots in db/backups/
+
+---
+Task ID: urgent-server-down-aug9
+Agent: main
+Task: Diagnose and fix server down after container restart
+
+Work Log:
+- Container restarted (uptime 3min, PID1=tini)
+- Boot timeline confirms dev.sh WAS invoked at uptime=8.51s
+- dev.sh EXITED: PID 889 became zombie [start.sh] <defunct>
+- Root cause: BUG in dev.sh — .env was written AFTER the build step (line 127 vs line 114)
+  - Build step (line 114) ran `npx next build` without SESSION_SECRET
+  - SESSION_SECRET is checked at compile time by /api/admin/backup route
+  - Build failed, `set -e` killed the script, server never started
+- Additionally: .next/standless/server.js not in repo.tar (/.next/ in .gitignore), so every restart requires fresh build
+- Fixed dev.sh: moved .env write BEFORE build, removed `set -e` (changed to `set -uo pipefail`), added fallback to dev server if build fails
+- Updated recover.sh to use production build with proper env vars
+- Rebuilt project successfully (build completed in ~18s)
+- Server verified: curl /api returns {"status":"ok","service":"gs3d-attendance"}
+- All 15 tests pass (auth, health, admin backup, rate limiting)
+
+Stage Summary:
+- DIAGNOSIS: Container restart triggered dev.sh boot hook, but dev.sh had env-ordering bug causing build failure and script exit
+- FIX: Reordered dev.sh to write .env before build, added error tolerance and dev fallback
+- BUILD: Successful, 18.3s compile time
+- TESTS: 15/15 pass, 0 fail
+- NOTE: Server process survives only during active Bash tool session. dev.sh fix ensures auto-start on NEXT container restart. recover.sh updated for manual recovery.
