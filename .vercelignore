@@ -1,0 +1,17 @@
+# Heavy/non-build files — excluded from Vercel upload
+screenshots
+tool-results
+upload
+download
+examples
+db
+.zscripts
+mini-services
+dev.log
+dev.log.bak
+*.png
+*.jpg
+*.jpeg
+worklog.md
+TECH_DEBT.md
+server.log
