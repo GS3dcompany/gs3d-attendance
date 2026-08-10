@@ -31,7 +31,7 @@ const MAX_BACKUPS = 10;            // keep last N snapshots
 function log(msg) {
   const ts = new Date().toISOString();
   const line = `[${ts}] ${msg}\n`;
-  appendFileSync(LOG, line);
+  try { appendFileSync(LOG, line); } catch (_) { /* log dir may be gone — never crash the watchdog over logging */ }
   try { process.stdout.write(line); } catch {}
 }
 
