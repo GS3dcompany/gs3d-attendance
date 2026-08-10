@@ -5,41 +5,35 @@
 # Usage:
 #   bash /home/z/my-project/recover.sh
 #
-# This starts the production server (or dev fallback) with proper env vars.
+# This starts the production server (or dev fallback) with env vars from .env.
 # After running, the server will be at http://localhost:3020
 # NOTE: This script's background process will survive as long as the
 # bash session that launched it is alive. For persistent uptime, the
 # container must restart so /start.sh invokes .zscripts/dev.sh.
+# SECURITY: No secrets are embedded here. Env values come from .env (gitignored).
 
 set -uo pipefail
 
 cd /home/z/my-project
 
-# ── Ensure .env has required vars (preserve existing values) ──
+# ── Load env from .env (never create it from this script) ──
 if [ ! -f ".env" ]; then
-    cat > .env <<'ENVEOF'
-DATABASE_URL=postgresql://postgres:SUPABASE_DB_PASSWORD_REMOVED@db.fkrnwpugpxzhrbogwvwj.supabase.co:6543/postgres?pgbouncer=true
-SESSION_SECRET=SESSION_SECRET_REMOVED
-NEXTAUTH_SECRET=NEXTAUTH_SECRET_REMOVED
-NEXTAUTH_URL=http://localhost:3020
-NODE_ENV=production
-PORT=3020
-NEXT_PUBLIC_SUPABASE_URL=https://fkrnwpugpxzhrbogwvwj.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=SUPABASE_PUBLISHABLE_KEY_REMOVED
-SUPABASE_URL=https://fkrnwpugpxzhrbogwvwj.supabase.co
-SUPABASE_PUBLISHABLE_KEY=SUPABASE_PUBLISHABLE_KEY_REMOVED
-SUPABASE_SECRET_KEY=SUPABASE_SECRET_KEY_REMOVED
-SUPABASE_JWKS_URL=https://fkrnwpugpxzhrbogwvwj.supabase.co/auth/v1/.well-known/jwks.json
-ENVEOF
+    echo "❌ FATAL: .env not found in $(pwd)." >&2
+    echo "   Create it from your production env (Supabase dashboard → Settings → API keys / Database)." >&2
+    echo "   Required: DATABASE_URL, SESSION_SECRET, SUPABASE_SECRET_KEY, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" >&2
+    exit 1
 fi
-
-export DATABASE_URL SESSION_SECRET NEXTAUTH_SECRET NEXTAUTH_URL NODE_ENV=production
+set -a
+# shellcheck source=/dev/null
+source .env
+set +a
 
 echo "=== GS3D Attendance Recovery ==="
 echo ""
 
 # ── Build if needed ──
-if [ ! -f ".next/standalone/server.js" ]; then
+SERVER_JS="$(find .next/standalone -maxdepth 2 -name server.js 2>/dev/null | head -1)"
+if [ -z "$SERVER_JS" ]; then
     echo "[BUILD] No production build found. Building..."
     NODE_OPTIONS="--max-old-space-size=4096" npx next build 2>&1 && \
         cp -r .next/static .next/standalone/.next/ && \
@@ -53,9 +47,10 @@ fi
 fuser -k 3000/tcp 2>/dev/null || true
 sleep 1
 
-if [ -f ".next/standalone/server.js" ]; then
+SERVER_JS="$(find .next/standalone -maxdepth 2 -name server.js 2>/dev/null | head -1)"
+if [ -n "$SERVER_JS" ]; then
     echo "[SERVER] Starting production server..."
-    cd .next/standalone
+    cd "$(dirname "$SERVER_JS")"
     NODE_OPTIONS="--max-old-space-size=128" node server.js > /home/z/my-project/server.log 2>&1 &
 else
     echo "[SERVER] Starting dev server..."

@@ -11,7 +11,8 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BUILD_DIR="$PROJECT_DIR/.next/standalone"
-HEALTH_URL="http://localhost:3000/api"
+PORT="${PORT:-3020}"
+HEALTH_URL="http://localhost:${PORT}/api"
 CHECK_INTERVAL=20
 STARTUP_TIMEOUT=45
 MAX_FAILS=10
@@ -107,21 +108,19 @@ else
     echo "WARNING: bun not found, skipping install/db-push"
 fi
 
-# ── Step 3: Write .env FIRST (build needs SESSION_SECRET at compile time) ──
-DATABASE_URL='file:/home/z/my-project/db/custom.db'
-SESSION_SECRET='SESSION_SECRET_REMOVED'
-NEXTAUTH_SECRET='NEXTAUTH_SECRET_REMOVED'
-NEXTAUTH_URL='http://localhost:3000'
+# ── Step 3: Load env from .env FIRST (build needs SESSION_SECRET at compile time) ──
+# SECURITY: No secrets embedded here. .env is gitignored; this script refuses
+# to boot if it is missing instead of fabricating credentials.
+if [ ! -f "$PROJECT_DIR/.env" ]; then
+    echo "[ENV] FATAL: $PROJECT_DIR/.env not found. Create it from your production env and redeploy." >&2
+    exit 1
+fi
+set -a
+# shellcheck source=/dev/null
+source "$PROJECT_DIR/.env"
+set +a
 
-cat > "$PROJECT_DIR/.env" <<ENVEOF
-DATABASE_URL=${DATABASE_URL}
-SESSION_SECRET=${SESSION_SECRET}
-NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
-NEXTAUTH_URL=${NEXTAUTH_URL}
-NODE_ENV=production
-ENVEOF
-
-export DATABASE_URL SESSION_SECRET NEXTAUTH_SECRET NEXTAUTH_URL NODE_ENV=production
+export NODE_ENV="${NODE_ENV:-production}"
 
 # ── Step 4: Build if no production build exists ──
 if [ ! -f "$BUILD_DIR/server.js" ]; then
@@ -185,8 +184,8 @@ last_snapshot=$(date +%s)
 take_snapshot
 
 while true; do
-    # Kill any leftover process on port 3000
-    fuser -k 3000/tcp 2>/dev/null || true
+    # Kill any leftover process on our port
+    fuser -k "${PORT}"/tcp 2>/dev/null || true
     sleep 1
 
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Starting server (${SERVER_CMD} mode)..."

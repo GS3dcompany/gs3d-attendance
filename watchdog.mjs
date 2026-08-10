@@ -3,8 +3,9 @@
 // Starts the production server, monitors health, auto-restarts on failure,
 // and takes periodic DB snapshots (every 6h, keeps last 10).
 //
-// All environment variables are embedded — no .env dependency.
-// Survives terminal detach (reparented to tini/init).
+// SECURITY: No secrets embedded. All env values are read from .env
+// (gitignored). If .env is missing, the watchdog refuses to start —
+// it will never fabricate credentials.
 //
 // START:   node /home/z/my-project/watchdog.mjs &
 // RECOVER: bash /home/z/my-project/recover.sh
@@ -26,23 +27,6 @@ const FAIL_COOLDOWN = 5_000;       // 5s between restart attempts
 const MAX_FAILS = 10;              // after 10 consecutive fails, pause 60s
 const MAX_BACKUPS = 10;            // keep last N snapshots
 
-// ── Embedded environment (survives .env wipes on container restart) ──
-const ENV = {
-  DATABASE_URL: 'postgresql://postgres:SUPABASE_DB_PASSWORD_REMOVED@db.fkrnwpugpxzhrbogwvwj.supabase.co:6543/postgres?pgbouncer=true',
-  SESSION_SECRET: 'SESSION_SECRET_REMOVED',
-  NEXTAUTH_SECRET: 'NEXTAUTH_SECRET_REMOVED',
-  NEXTAUTH_URL: 'http://localhost:3020',
-  NODE_ENV: 'production',
-  NODE_OPTIONS: '--max-old-space-size=128',
-  PORT: '3020',
-  NEXT_PUBLIC_SUPABASE_URL: 'https://fkrnwpugpxzhrbogwvwj.supabase.co',
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'SUPABASE_PUBLISHABLE_KEY_REMOVED',
-  SUPABASE_URL: 'https://fkrnwpugpxzhrbogwvwj.supabase.co',
-  SUPABASE_PUBLISHABLE_KEY: 'SUPABASE_PUBLISHABLE_KEY_REMOVED',
-  SUPABASE_SECRET_KEY: 'SUPABASE_SECRET_KEY_REMOVED',
-  SUPABASE_JWKS_URL: 'https://fkrnwpugpxzhrbogwvwj.supabase.co/auth/v1/.well-known/jwks.json',
-};
-
 // ── Helpers ──
 function log(msg) {
   const ts = new Date().toISOString();
@@ -51,10 +35,31 @@ function log(msg) {
   try { process.stdout.write(line); } catch {}
 }
 
-function ensureEnv() {
-  const envStr = Object.entries(ENV).map(([k, v]) => `${k}=${v}`).join('\n') + '\n';
-  writeFileSync(`${PROJECT}/.env`, envStr);
+// ── Load environment from .env (no embedded secrets) ──
+function loadEnv() {
+  const envFile = `${PROJECT}/.env`;
+  if (!existsSync(envFile)) {
+    log(`FATAL: ${envFile} not found. Refusing to start — create it with real credentials (see .env.example).`);
+    process.exit(1);
+  }
+  const parsed = {};
+  const raw = readFileSync(envFile, 'utf8');
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    let val = trimmed.slice(eq + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (key) parsed[key] = val;
+  }
+  return parsed;
 }
+
+const ENV = loadEnv();
 
 function checkHealth() {
   return new Promise((resolve) => {
@@ -124,8 +129,6 @@ function takeSnapshot() {
 }
 
 async function startServer() {
-  ensureEnv();
-
   if (!existsSync(`${BUILD_DIR}/server.js`)) {
     log('FATAL: No production build found. Run: cd ' + PROJECT + ' && bun run build');
     return null;
