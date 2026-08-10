@@ -9,9 +9,9 @@ db
 mini-services
 dev.log
 dev.log.bak
-*.png
-*.jpg
-*.jpeg
 worklog.md
+freelancer-view.png
+team-members-verified.png
+freelancer-in-list.png
 TECH_DEBT.md
 server.log

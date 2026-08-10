@@ -46,9 +46,9 @@ export const POST = apiHandler(async (req) => {
   })
 
   const flat = {
-    ...user,
-    department: user.department?.name ?? null,
-    designation: user.designation?.name ?? null,
+    id: user.id, name: user.name, email: user.email, role: user.role,
+    employeeId: user.employeeId, departmentId: user.departmentId,
+    department: user.department?.name ?? null, designation: user.designation?.name ?? null, shiftId: user.shiftId,
   }
 
   return NextResponse.json({ user: flat }, { status: 201 })

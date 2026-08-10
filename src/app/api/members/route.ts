@@ -70,12 +70,18 @@ export const POST = apiHandler(async (req) => {
     await db.leaveBalance.create({ data: { userId: user.id, year, casual: 12, sick: 12, paid: 15, earned: 0 } }).catch(() => {})
   }
   await audit('MEMBER_CREATE', { actorId: session.id, actorName: session.name, ip: clientIp(req) }, `${name} (${email})`, 'USER', user.id)
-  // Flatten the response to match GET format
+  // Flatten the response to match GET format (whitelist only — never spread the
+  // full Prisma record, which carries password/registrationSelfie/faceDescriptor)
   const flat = {
-    ...user,
+    id: user.id, name: user.name, email: user.email, role: user.role, employeeId: user.employeeId,
+    phone: user.phone, departmentId: user.departmentId, designationId: user.designationId,
+    shiftId: user.shiftId, managerId: user.managerId, joiningDate: user.joiningDate,
+    emergencyContact: user.emergencyContact, salaryType: user.salaryType, baseSalary: user.baseSalary,
+    projectRate: user.projectRate, active: user.active, lastActiveAt: user.lastActiveAt,
+    createdAt: user.createdAt, faceRegistered: !!user.faceRegisteredAt,
     department: user.department?.name ?? null,
     designation: user.designation?.name ?? null,
-    faceRegistered: !!user.faceRegisteredAt,
+    shift: null,
   }
   return NextResponse.json({ user: flat }, { status: 201 })
 })

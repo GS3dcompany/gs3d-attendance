@@ -1,50 +1,46 @@
 import { apiHandler } from '@/lib/api'
 import { requireAdmin } from '@/lib/auth'
-import { readFile } from 'fs/promises'
-import { join } from 'path'
-import { execSync } from 'child_process'
-import { tmpdir } from 'os'
+import { db } from '@/lib/db'
+import { gzipSync } from 'zlib'
 import { NextResponse } from 'next/server'
 
-const PROJECT = '/home/z/my-project'
-const DB_PATH = join(PROJECT, 'db/custom.db')
+// ponytail: DB-agnostic JSON backup (Postgres via Prisma). The old implementation
+// streamed a local SQLite file from a VPS path — dead code on Vercel. Upgrade path:
+// switch to `pg_dump` if Postgres-native restore becomes a requirement.
+
+const MODELS = [
+  'department', 'designation', 'shift', 'holiday',
+  'user', 'attendance', 'leaveBalance', 'leaveRequest', 'payrollRecord',
+  'refreshToken', 'passwordReset', 'auditLog', 'notification', 'invitation',
+  'attendanceConfig',
+] as const
 
 export const GET = apiHandler(async (req) => {
   await requireAdmin(req)
 
-  const { Readable } = await import('stream')
-  const { createWriteStream, unlinkSync, existsSync } = await import('fs')
-
-  // Read the DB file
-  const dbBuffer = await readFile(DB_PATH)
-
-  // Zip it using the system zip command (available on Debian)
-  const zipPath = join(tmpdir(), `attendance-backup-${Date.now()}.zip`)
-  const dbCopyPath = join(tmpdir(), `custom.db`)
-
-  // Write a temp copy, zip it, then stream the zip
-  const { writeFile } = await import('fs/promises')
-  await writeFile(dbCopyPath, dbBuffer)
-
-  try {
-    execSync(`zip -j "${zipPath}" "${dbCopyPath}"`, { stdio: 'pipe' })
-  } finally {
-    try { unlinkSync(dbCopyPath) } catch { /* ignore */ }
+  const backup: Record<string, unknown> = {
+    exportedAt: new Date().toISOString(),
+    version: 1,
+    tables: {} as Record<string, unknown>,
   }
 
-  // Read the zip file
-  const zipBuffer = await readFile(zipPath)
+  for (const m of MODELS) {
+    // Prisma exposes each model as a delegate property
+    const delegate = (db as unknown as Record<string, { findMany: (a?: unknown) => Promise<unknown> }>)[m]
+    if (typeof delegate?.findMany === 'function') {
+      ;(backup.tables as Record<string, unknown>)[m] = await delegate.findMany()
+    }
+  }
 
-  // Clean up zip
-  try { unlinkSync(zipPath) } catch { /* ignore */ }
+  const json = JSON.stringify(backup, null, 2)
+  const gz = gzipSync(Buffer.from(json, 'utf-8'))
 
-  // Stream as downloadable zip
-  return new NextResponse(zipBuffer, {
+  return new NextResponse(gz, {
     status: 200,
     headers: {
-      'Content-Type': 'application/zip',
-      'Content-Disposition': `attachment; filename="attendance-backup-${new Date().toISOString().slice(0, 10)}.zip"`,
-      'Content-Length': String(zipBuffer.length),
+      'Content-Type': 'application/gzip',
+      'Content-Disposition': `attachment; filename="attendance-backup-${new Date().toISOString().slice(0, 10)}.json.gz"`,
+      'Content-Length': String(gz.length),
     },
   })
 })

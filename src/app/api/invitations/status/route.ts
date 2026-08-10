@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { apiHandler } from '@/lib/api'
+import { HttpError } from '@/lib/auth'
 
 export const GET = apiHandler(async (req) => {
   const url = new URL(req.url)
   const token = url.searchParams.get('token')
-  if (!token) throw new Error('Token required')
+  if (!token) throw new HttpError(400, 'Token required')
 
   const invitation = await db.invitation.findUnique({
     where: { token },
