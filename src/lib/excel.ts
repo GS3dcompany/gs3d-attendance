@@ -133,7 +133,6 @@ export function buildExportWorkbook(records: Array<{
   workHours: number | null; overtimeHours: number | null; lateMinutes: number | null;
   earlyExitMinutes: number | null; inLat: number | null; inLng: number | null;
   source: string | null; notes: string | null;
-  faceVerifiedIn?: boolean | null; faceScoreIn?: number | null;
   user: { name: string; employeeId: string | null; department?: string | null; designation?: string | null }
 }>) {
   const data = records.map((r, i) => ({
@@ -152,7 +151,6 @@ export function buildExportWorkbook(records: Array<{
     'Status': r.status,
     'Location': r.inLat != null ? `${r.inLat.toFixed(4)}, ${r.inLng?.toFixed(4)}` : '',
     'Source': r.source ?? '',
-    'Face Verified': r.faceVerifiedIn ? `Yes (${r.faceScoreIn ?? 0}%)` : 'No',
     'Notes': r.notes ?? '',
   }))
   const ws = XLSX.utils.json_to_sheet(data)

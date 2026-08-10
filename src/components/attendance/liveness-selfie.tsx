@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Camera, RefreshCw, Check, Loader2, AlertTriangle, X, ShieldCheck, ScanFace, Sparkles } from 'lucide-react'
+import { Camera, RefreshCw, Check, Loader2, AlertTriangle, X, ShieldCheck, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -212,7 +212,7 @@ export function LivenessSelfie({ open, title, description, onClose, onCapture }:
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ScanFace className="h-5 w-5 text-primary" /> {title}
+            <Camera className="h-5 w-5 text-primary" /> {title}
           </DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>

@@ -6,7 +6,6 @@ import { todayKey, calcStatus, calcLateMinutes, type CalcInput } from '@/lib/att
 import { getConfig } from '@/lib/config'
 import { audit, clientIp, parseUserAgent } from '@/lib/audit'
 import { notify } from '@/lib/notify'
-import { verifyFaces, detectFace } from '@/lib/face'
 import { compressSelfie } from '@/lib/selfie'
 
 export const POST = apiHandler(async (req) => {
@@ -39,39 +38,7 @@ export const POST = apiHandler(async (req) => {
   const ip = clientIp(req)
   const { browser, device } = parseUserAgent(req.headers.get('user-agent'))
 
-  // ── AI Face Verification ───────────────────────────────────────
-  const user = await db.user.findUnique({ where: { id: session.id } })
-  let faceVerified = false
-  let faceScore: number | null = null
-  let autoRegistered = false
-
-  if (cfg.faceVerificationRequired) {
-    if (!user?.registrationSelfie) {
-      // Pragmatic onboarding: the first live check-in selfie becomes the
-      // registered reference face for the employee (liveness already done
-      // client-side). But first verify it actually contains a face.
-      const hasFace = await detectFace(selfie)
-      if (!hasFace) {
-        throw new HttpError(400, 'No face detected in the selfie. Please ensure your face is clearly visible and well-lit, then try again.')
-      }
-      await db.user.update({
-        where: { id: session.id },
-        data: { registrationSelfie: selfie, faceRegisteredAt: new Date() },
-      })
-      autoRegistered = true
-      faceVerified = true
-      faceScore = 100
-      await notify(session.id, 'Face registered', 'Your face has been registered from your first check-in. Future check-ins will be verified against it.', 'ATTENDANCE')
-    } else {
-      const result = await verifyFaces(user.registrationSelfie, selfie, cfg.faceMatchThreshold)
-      faceVerified = result.match
-      faceScore = result.score
-      if (!faceVerified) {
-        await audit('FACE_VERIFY_FAIL', { actorId: session.id, actorName: session.name, ip }, `score=${result.score} ${result.reason}`, 'ATTENDANCE')
-        throw new HttpError(403, `Face verification failed (score ${result.score}/100). ${result.reason}`)
-      }
-    }
-  }
+  // Selfie is stored as a photo record only (no AI face scanning — free plan).
 
   const calcInput: CalcInput = {
     officeStart: cfg.officeStart || '09:00', officeEnd: cfg.officeEnd || '18:00',
@@ -90,8 +57,7 @@ export const POST = apiHandler(async (req) => {
   // an earlier check-in. If the unique constraint is violated, we know another
   // request checked in first → return 409.
 
-  // Compress selfie before storing (max 512px, JPEG 60%, no EXIF).
-  // Face verification already ran on the original image above.
+  // Compress selfie before storing (max 512px, JPEG 60%, no EXIF)
   const compressedSelfie = await compressSelfie(selfie)
 
   let record
@@ -102,7 +68,7 @@ export const POST = apiHandler(async (req) => {
       data: {
         checkIn: now, selfieIn: compressedSelfie, status, source: 'SELFIE',
         inLat: lat ?? null, inLng: lng ?? null, inAccuracy: accuracy ?? null, inIp: ip, inBrowser: browser, inDevice: device,
-        lateMinutes, faceVerifiedIn: faceVerified, faceScoreIn: faceScore,
+        lateMinutes,
       },
     })
   } else {
@@ -111,7 +77,7 @@ export const POST = apiHandler(async (req) => {
         data: {
           userId: session.id, date: key, checkIn: now, selfieIn: compressedSelfie, status, source: 'SELFIE',
           inLat: lat ?? null, inLng: lng ?? null, inAccuracy: accuracy ?? null, inIp: ip, inBrowser: browser, inDevice: device,
-          lateMinutes, faceVerifiedIn: faceVerified, faceScoreIn: faceScore,
+          lateMinutes,
         },
       })
     } catch (e: any) {
@@ -123,13 +89,13 @@ export const POST = apiHandler(async (req) => {
     }
   }
 
-  await audit('CHECK_IN', { actorId: session.id, actorName: session.name, ip }, `${key} ${formatTime(now)} lat=${lat ?? 'n/a'} face=${faceVerified ? `OK(${faceScore})` : 'skip'}${autoRegistered ? ' [auto-registered]' : ''}`, 'ATTENDANCE', record.id)
-  await notify(session.id, 'Checked in successfully', `You checked in at ${formatTime(now)}${lateMinutes > 0 ? ` (${lateMinutes}m late)` : ''}.${faceVerified ? ' Face verified.' : ''}`, 'ATTENDANCE')
+  await audit('CHECK_IN', { actorId: session.id, actorName: session.name, ip }, `${key} ${formatTime(now)} lat=${lat ?? 'n/a'} selfie=stored`, 'ATTENDANCE', record.id)
+  await notify(session.id, 'Checked in successfully', `You checked in at ${formatTime(now)}${lateMinutes > 0 ? ` (${lateMinutes}m late)` : ''}.`, 'ATTENDANCE')
   if (lateMinutes > 0) {
     const admins = await db.user.findMany({ where: { role: 'ADMIN', active: true, deletedAt: null }, select: { id: true } })
     for (const a of admins) await notify(a.id, 'Late arrival', `${session.name} checked in late by ${lateMinutes}m`, 'ATTENDANCE')
   }
-  return NextResponse.json({ record, faceVerified, faceScore, autoRegistered })
+  return NextResponse.json({ record, selfieStored: true })
 })
 
 function formatTime(iso: string) {

@@ -11,8 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
-import { User, KeyRound, CalendarDays, Phone, Mail, Building2, Briefcase, Save, Loader2, Shield, Plane, ScanFace, Camera, CheckCircle2 } from 'lucide-react'
-import { LivenessSelfie } from './liveness-selfie'
+import { User, KeyRound, CalendarDays, Phone, Mail, Building2, Briefcase, Save, Loader2, Shield, Plane } from 'lucide-react'
 
 interface Profile {
   id: string; name: string; email: string; employeeId: string | null; phone: string | null;
@@ -20,47 +19,26 @@ interface Profile {
   department: { name: string } | null; designation: { name: string } | null; shift: { name: string; startTime: string; endTime: string } | null;
 }
 interface Balance { casual: number; sick: number; paid: number; earned: number; year: number }
-interface FaceReg { registered: boolean; registeredAt: string | null; selfie: string | null; descriptor: string | null }
 
 export function ProfilePage() {
   const { user, refresh } = useAuth()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [balance, setBalance] = useState<Balance | null>(null)
-  const [faceReg, setFaceReg] = useState<FaceReg | null>(null)
   const [loading, setLoading] = useState(true)
   const [savingProfile, setSavingProfile] = useState(false)
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' })
   const [savingPw, setSavingPw] = useState(false)
-  const [faceOpen, setFaceOpen] = useState(false)
-  const [savingFace, setSavingFace] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
       const { user } = await apiFetch<{ user: Profile }>('/api/profile')
       setProfile(user)
-      const [{ balance }, face] = await Promise.all([
-        apiFetch<{ balance: Balance | null }>('/api/leaves?scope=balance'),
-        apiFetch<FaceReg>('/api/profile/registration-selfie'),
-      ])
+      const { balance } = await apiFetch<{ balance: Balance | null }>('/api/leaves?scope=balance')
       setBalance(balance)
-      setFaceReg(face)
     } catch {} finally { setLoading(false) }
   }, [])
   useEffect(() => { load() }, [load])
-
-  const registerFace = async (selfie: string, _livenessToken: string) => {
-    setSavingFace(true)
-    try {
-      await apiFetch('/api/profile/registration-selfie', { method: 'POST', body: JSON.stringify({ selfie }) })
-      toast.success('Face registered', { description: 'Your face reference has been saved.' })
-      setFaceOpen(false)
-      await load()
-    } catch (e: any) {
-      toast.error('Could not register face', { description: e?.message })
-      throw e
-    } finally { setSavingFace(false) }
-  }
 
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault(); if (!profile) return; setSavingProfile(true)
@@ -101,7 +79,7 @@ export function ProfilePage() {
 
         <div className="lg:col-span-2 space-y-6">
           <Tabs defaultValue="edit">
-            <TabsList><TabsTrigger value="edit"><User className="h-3.5 w-3.5 mr-1.5" /> Edit Profile</TabsTrigger><TabsTrigger value="face"><ScanFace className="h-3.5 w-3.5 mr-1.5" /> Face ID</TabsTrigger><TabsTrigger value="password"><KeyRound className="h-3.5 w-3.5 mr-1.5" /> Security</TabsTrigger><TabsTrigger value="leave"><Plane className="h-3.5 w-3.5 mr-1.5" /> Leave Balance</TabsTrigger></TabsList>
+            <TabsList><TabsTrigger value="edit"><User className="h-3.5 w-3.5 mr-1.5" /> Edit Profile</TabsTrigger><TabsTrigger value="password"><KeyRound className="h-3.5 w-3.5 mr-1.5" /> Security</TabsTrigger><TabsTrigger value="leave"><Plane className="h-3.5 w-3.5 mr-1.5" /> Leave Balance</TabsTrigger></TabsList>
             <TabsContent value="edit" className="mt-4">
               <Card className="glass"><CardHeader className="pb-3"><CardTitle className="text-base">Personal Information</CardTitle></CardHeader><CardContent>
                 <form onSubmit={saveProfile} className="space-y-3">
@@ -113,25 +91,6 @@ export function ProfilePage() {
                   </div>
                   <Button type="submit" disabled={savingProfile}>{savingProfile ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />} Save changes</Button>
                 </form>
-              </CardContent></Card>
-            </TabsContent>
-            <TabsContent value="face" className="mt-4">
-              <Card className="glass"><CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><ScanFace className="h-4 w-4 text-primary" /> Face Registration</CardTitle></CardHeader><CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">Your registered face photo is used to verify your identity every time you mark attendance. A live selfie with liveness detection is required — gallery uploads are not allowed.</p>
-                <div className="flex items-center gap-4">
-                  <div className="relative h-28 w-28 overflow-hidden rounded-xl border border-border bg-muted shrink-0">
-                    {faceReg?.selfie ? <img src={faceReg.selfie} alt="Registered face" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-muted-foreground/50"><Camera className="h-7 w-7" /></div>}
-                  </div>
-                  <div className="flex-1">
-                    {faceReg?.registered ? (
-                      <div className="flex items-center gap-2 text-sm font-medium text-emerald-600"><CheckCircle2 className="h-4 w-4" /> Face registered{faceReg.registeredAt ? ` on ${new Date(faceReg.registeredAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}</div>
-                    ) : (
-                      <div className="flex items-center gap-2 text-sm font-medium text-amber-600"><Camera className="h-4 w-4" /> Not registered yet</div>
-                    )}
-                    <p className="text-xs text-muted-foreground mt-1">Your first check-in will also auto-register your face if you skip this step.</p>
-                    <Button className="mt-3" size="sm" onClick={() => setFaceOpen(true)}><ScanFace className="h-4 w-4 mr-1.5" /> {faceReg?.registered ? 'Update face' : 'Register face'}</Button>
-                  </div>
-                </div>
               </CardContent></Card>
             </TabsContent>
             <TabsContent value="password" className="mt-4">
@@ -159,14 +118,6 @@ export function ProfilePage() {
           </Tabs>
         </div>
       </div>
-
-      <LivenessSelfie
-        open={faceOpen}
-        title="Register Face"
-        description="Capture a clear live selfie with liveness detection. This becomes your identity reference."
-        onClose={() => !savingFace && setFaceOpen(false)}
-        onCapture={registerFace}
-      />
     </div>
   )
 }

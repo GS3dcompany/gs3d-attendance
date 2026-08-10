@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import {
   LogIn, LogOut, Clock, CalendarDays, CheckCircle2, Camera, Timer, UserCircle,
-  MapPin, Wifi, ShieldCheck, Home, ScanFace, BadgeCheck,
+  MapPin, Wifi, ShieldCheck, Home,
 } from 'lucide-react'
 import {
   type AttendanceStatus, STATUS_META, todayKey, formatTime, formatHours, formatMinutes,
@@ -27,11 +27,9 @@ interface TodayRecord {
   workHours: number | null; overtimeHours: number | null; lateMinutes: number | null;
   earlyExitMinutes: number | null; source: string | null;
   inLat: number | null; inLng: number | null; inAccuracy: number | null;
-  faceVerifiedIn?: boolean; faceScoreIn?: number | null;
-  faceVerifiedOut?: boolean; faceScoreOut?: number | null;
 }
 
-interface Settings { officeStart: string; officeEnd: string; lateThresholdMin: number; halfDayHours: number; fullDayHours: number; overtimeAfterHours: number; allowWfh: boolean; geolocationRequired: boolean; faceVerificationRequired: boolean; faceMatchThreshold: number }
+interface Settings { officeStart: string; officeEnd: string; lateThresholdMin: number; halfDayHours: number; fullDayHours: number; overtimeAfterHours: number; allowWfh: boolean; geolocationRequired: boolean }
 
 export function CheckInOut() {
   const { user } = useAuth()
@@ -43,21 +41,18 @@ export function CheckInOut() {
   const [verifying, setVerifying] = useState(false)
   const [mode, setMode] = useState<null | 'in' | 'out'>(null)
   const [wfh, setWfh] = useState(false)
-  const [faceRegistered, setFaceRegistered] = useState<boolean | null>(null)
   const { geo, status: geoStatus, request: requestGeo } = useGeolocation()
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [{ record: today }, { records }, cfg, face] = await Promise.all([
+      const [{ record: today }, { records }, cfg] = await Promise.all([
         apiFetch<{ record: TodayRecord | null }>('/api/attendance/today'),
         apiFetch<{ records: TodayRecord[] }>(`/api/attendance?month=${currentMonthKey()}`),
         apiFetch<{ config: Settings }>('/api/settings'),
-        apiFetch<{ registered: boolean }>('/api/profile/registration-selfie'),
       ])
       setRecord(today)
       setSettings(cfg.config)
-      setFaceRegistered(face.registered)
       const map = new Map(records.map((r) => [r.date, r]))
       const days: TodayRecord[] = []
       for (let i = 6; i >= 0; i--) {
@@ -80,21 +75,12 @@ export function CheckInOut() {
       if (geo) { payload.lat = geo.lat; payload.lng = geo.lng; payload.accuracy = geo.accuracy }
       if (mode === 'in' && wfh) payload.mode = 'WFH'
       const url = mode === 'in' ? '/api/attendance/check-in' : '/api/attendance/check-out'
-      const res = await apiFetch<{ record: TodayRecord; faceVerified?: boolean; faceScore?: number; autoRegistered?: boolean }>(url, { method: 'POST', body: JSON.stringify(payload) })
+      const res = await apiFetch<{ record: TodayRecord }>(url, { method: 'POST', body: JSON.stringify(payload) })
       setRecord(res.record)
       setMode(null)
-      if (res.autoRegistered) {
-        toast.success('Face registered & checked in', { description: 'Your first selfie was saved as your face reference.' })
-        setFaceRegistered(true)
-      } else if (res.faceVerified) {
-        toast.success(mode === 'in' ? 'Checked in — face verified' : 'Checked out — face verified', {
-          description: `Identity confirmed (${res.faceScore}% match). ${formatTime(res.record.checkIn)}${res.record.checkOut ? ' → ' + formatTime(res.record.checkOut) : ''}`,
-        })
-      } else {
-        toast.success(mode === 'in' ? 'Checked in successfully' : 'Checked out successfully', {
-          description: formatTime(res.record.checkIn) + (res.record.checkOut ? ' → ' + formatTime(res.record.checkOut) : ''),
-        })
-      }
+      toast.success(mode === 'in' ? 'Checked in successfully' : 'Checked out successfully', {
+        description: formatTime(res.record.checkIn) + (res.record.checkOut ? ' → ' + formatTime(res.record.checkOut) : ''),
+      })
       await load()
     } catch (e: any) {
       toast.error('Could not complete', { description: e?.message })
@@ -156,7 +142,7 @@ export function CheckInOut() {
                   </Button>
                 </div>
               )}
-              <span className="text-[11px] text-muted-foreground flex items-center gap-1"><Camera className="h-3 w-3" /> Liveness selfie verification</span>
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1"><Camera className="h-3 w-3" /> Live selfie required</span>
             </div>
           </div>
         </div>
@@ -214,39 +200,10 @@ export function CheckInOut() {
         </Card>
       </div>
 
-      {/* Face registration banner */}
-      {settings?.faceVerificationRequired && faceRegistered === false && !record?.checkIn && (
-        <Card className="glass border-amber-300 dark:border-amber-800">
-          <CardContent className="flex items-center gap-3 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-950/40"><ScanFace className="h-5 w-5 text-amber-600" /></div>
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium">Face not yet registered</div>
-              <div className="text-xs text-muted-foreground">Your first check-in selfie will be saved as your face reference for all future verification.</div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Face verification result for today */}
-      {record?.checkIn && (record.faceVerifiedIn || record.faceVerifiedOut) && (
-        <Card className="glass">
-          <CardContent className="flex flex-wrap items-center gap-3 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-950/40"><BadgeCheck className="h-5 w-5 text-emerald-600" /></div>
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium">Face verification completed</div>
-              <div className="text-xs text-muted-foreground">
-                Check-in{record.faceScoreIn != null ? `: ${record.faceScoreIn}% match` : ''}{record.faceVerifiedOut ? ` · Check-out${record.faceScoreOut != null ? `: ${record.faceScoreOut}% match` : ''}` : ''}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       {/* Security info */}
       <Card className="glass">
         <CardContent className="flex flex-col sm:flex-row gap-3 p-4 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5"><ScanFace className="h-4 w-4 text-primary" /> AI face verification</span>
-          <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-emerald-600" /> Liveness detected</span>
+          <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-emerald-600" /> Live selfie captured</span>
           <span className="flex items-center gap-1.5"><MapPin className="h-4 w-4 text-sky-600" /> GPS captured</span>
           <span className="flex items-center gap-1.5"><Wifi className="h-4 w-4 text-primary" /> IP & device logged</span>
           <span className="flex items-center gap-1.5 ml-auto"><ShieldCheck className="h-4 w-4" /> Audit-logged</span>
@@ -256,7 +213,7 @@ export function CheckInOut() {
       <LivenessSelfie
         open={mode !== null}
         title={mode === 'in' ? 'Check In — Live Selfie' : 'Check Out — Live Selfie'}
-        description={verifying ? 'Verifying your face against your registration…' : 'Liveness check first, then your face is verified against your registered photo.'}
+        description={verifying ? 'Saving your selfie…' : 'Take a live selfie — it will be attached to your attendance record.'}
         onClose={() => !busy && setMode(null)}
         onCapture={handleCapture}
       />

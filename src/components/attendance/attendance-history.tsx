@@ -34,7 +34,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
-import { Search, Trash2, ClipboardList, ChevronLeft, ChevronRight, Filter, BadgeCheck } from 'lucide-react'
+import { Search, Trash2, ClipboardList, ChevronLeft, ChevronRight, Filter } from 'lucide-react'
 import {
   type AttendanceStatus,
   STATUS_META,
@@ -59,8 +59,6 @@ interface Record {
   workHours: number | null
   source: string | null
   notes: string | null
-  faceVerifiedIn?: boolean
-  faceScoreIn?: number | null
   user?: { name: string; employeeId: string | null; department: string | null }
 }
 
@@ -258,11 +256,6 @@ export function AttendanceHistory({ title = 'Attendance Records', adminScope = f
                         <TableCell>
                           <div className="flex items-center gap-1.5">
                             <Badge variant="secondary" className={meta.badge}>{meta.label}</Badge>
-                            {r.faceVerifiedIn && (
-                              <span title={`Face verified ${r.faceScoreIn != null ? `(${r.faceScoreIn}%)` : ''}`} className="inline-flex items-center text-emerald-600">
-                                <BadgeCheck className="h-3.5 w-3.5" />
-                              </span>
-                            )}
                           </div>
                         </TableCell>
                         {isAdmin && (

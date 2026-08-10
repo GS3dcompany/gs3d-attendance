@@ -65,7 +65,6 @@ export function MembersPage() {
                 {m.department && <Badge variant="secondary" className="text-xs">{m.department}</Badge>}
                 {m.designation && <Badge variant="secondary" className="text-xs">{m.designation}</Badge>}
                 {!m.active && <Badge variant="outline" className="text-xs bg-red-500/10 text-red-600 dark:text-red-400">Inactive</Badge>}
-                {m.faceRegistered && <Badge variant="outline" className="text-xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">Face</Badge>}
               </div>
               {/* Salary display on card */}
               {sal && (

@@ -9,12 +9,11 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from 'sonner'
-import { Settings as SettingsIcon, Save, Loader2, Clock, ScanFace } from 'lucide-react'
+import { Settings as SettingsIcon, Save, Loader2, Clock } from 'lucide-react'
 
 interface Config {
   officeStart: string; officeEnd: string; lateThresholdMin: number; halfDayHours: number;
   fullDayHours: number; overtimeAfterHours: number; workWeek: string; allowWfh: boolean; geolocationRequired: boolean;
-  faceVerificationRequired: boolean; faceMatchThreshold: number;
 }
 
 const DAYS = [{ d: '1', label: 'Mon' }, { d: '2', label: 'Tue' }, { d: '3', label: 'Wed' }, { d: '4', label: 'Thu' }, { d: '5', label: 'Fri' }, { d: '6', label: 'Sat' }, { d: '7', label: 'Sun' }]
@@ -61,10 +60,6 @@ export function SettingsPanel() {
           <Card className="glass"><CardHeader className="pb-3"><CardTitle className="text-base">Policies</CardTitle></CardHeader><CardContent className="space-y-4">
             <div className="flex items-center justify-between"><div><Label>Allow Work From Home</Label><p className="text-xs text-muted-foreground">Employees can mark attendance as WFH</p></div><Switch checked={cfg.allowWfh} onCheckedChange={(v) => setCfg({ ...cfg, allowWfh: v })} /></div>
             <div className="flex items-center justify-between"><div><Label>Require Geolocation</Label><p className="text-xs text-muted-foreground">GPS location required at check-in</p></div><Switch checked={cfg.geolocationRequired} onCheckedChange={(v) => setCfg({ ...cfg, geolocationRequired: v })} /></div>
-          </CardContent></Card>
-          <Card className="glass border-primary/30"><CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><ScanFace className="h-4 w-4 text-primary" /> AI Face Verification</CardTitle></CardHeader><CardContent className="space-y-4">
-            <div className="flex items-center justify-between"><div><Label>Require face verification</Label><p className="text-xs text-muted-foreground">Live selfie is compared to the registered face reference</p></div><Switch checked={cfg.faceVerificationRequired} onCheckedChange={(v) => setCfg({ ...cfg, faceVerificationRequired: v })} /></div>
-            <div className="space-y-1.5"><Label>Match confidence threshold: {cfg.faceMatchThreshold}%</Label><input type="range" min={40} max={95} step={5} value={cfg.faceMatchThreshold} onChange={(e) => setCfg({ ...cfg, faceMatchThreshold: Number(e.target.value) })} className="w-full accent-primary" /><p className="text-xs text-muted-foreground">Higher = stricter identity checks. 70% recommended.</p></div>
           </CardContent></Card>
         </div>
       </div>
