@@ -67,7 +67,7 @@ export const POST = apiHandler(async (req) => {
 
   await audit('INVITE_CREATE', { actorId: session.id, actorName: session.name, ip: clientIp(req) }, `Invited ${email} as ${validRole}`, 'INVITATION', invitation.id)
 
-  const link = `${process.env.NEXTAUTH_URL || 'http://localhost:3020'}/invite/${token}`
+  const link = `${process.env.NEXTAUTH_URL || 'http://localhost:4000'}/invite/${token}`
 
   return NextResponse.json({
     invitation: {
